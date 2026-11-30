@@ -32,6 +32,12 @@ class Handler extends ExceptionHandler
      */
     public function register(): void
     {
+        // Forged _startUpload on a component without WithFileUploads (bots probing e.g. alert-modal).
+        // Still reported (tracked in notifications), but answered 400 instead of 500.
+        $this->renderable(function (\Livewire\Features\SupportFileUploads\MissingFileUploadsTraitException $e) {
+            return response('Bad Request', 400);
+        });
+
         $this->reportable(function (Throwable $e) {
             // Old system (notifications table, old home dashboard card). Can fail (e.g. user without worker / cooperator),
             // so it is isolated from the new reporter.
