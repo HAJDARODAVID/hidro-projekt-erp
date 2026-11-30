@@ -1,0 +1,42 @@
+{
+    "type": "acl_sync",
+    "description": "Assets remaster: the vehicle permissions. Same format as app_sync_acl.json; after the next `php artisan acl:export` they are in that file too. No roles: give the permissions to roles in /app/acl.",
+    "data": {
+        "permissions": [
+            {
+                "id": "cc8f4a05-4ad4-4b04-8f84-c8572ca3feef",
+                "key": "assets.vehicles.create",
+                "name": "Create new vehicle",
+                "description": null,
+                "module": {
+                    "id": "d6ef576e-9d0d-479a-bcda-71d4bed88f72",
+                    "module": "assets"
+                },
+                "route": null
+            },
+            {
+                "id": "05d54022-7b56-4b0f-9d45-8941a772776d",
+                "key": "assets.vehicles.edit",
+                "name": "Edit vehicle info",
+                "description": null,
+                "module": {
+                    "id": "d6ef576e-9d0d-479a-bcda-71d4bed88f72",
+                    "module": "assets"
+                },
+                "route": null
+            },
+            {
+                "id": "8a2051fd-21ab-49fc-9063-efcf986d018c",
+                "key": "assets.vehicles.status",
+                "name": "Decommission / reactivate vehicle",
+                "description": null,
+                "module": {
+                    "id": "d6ef576e-9d0d-479a-bcda-71d4bed88f72",
+                    "module": "assets"
+                },
+                "route": null
+            }
+        ],
+        "roles": []
+    }
+}

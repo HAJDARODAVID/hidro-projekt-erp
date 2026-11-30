@@ -14,6 +14,12 @@ class CompanyVehicleStatus
         self::COMPANY_VEHICLE_STATUS_INACTIVE => 'Decommissioned',
     );
 
+    /**Color of the status indicator (as WorkerStatus::WORKER_STATUS_INDICATOR) */
+    const COMPANY_VEHICLE_STATUS_INDICATOR = array(
+        self::COMPANY_VEHICLE_STATUS_ACTIVE   => 'green',
+        self::COMPANY_VEHICLE_STATUS_INACTIVE => 'red',
+    );
+
     private function __construct($status)
     {
         if (key_exists($status, self::COMPANY_VEHICLE_STATUS)) $this->status = $status;
@@ -77,7 +83,17 @@ class CompanyVehicleStatus
      */
     public function description()
     {
-        return self::COMPANY_VEHICLE_STATUS[$this->status];
+        return self::COMPANY_VEHICLE_STATUS[$this->status] ?? '';
+    }
+
+    /**
+     * Get the status indicator color.
+     *
+     * @return string
+     */
+    public function indicator()
+    {
+        return self::COMPANY_VEHICLE_STATUS_INDICATOR[$this->status] ?? 'gray';
     }
 
     /**

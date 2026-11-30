@@ -95,6 +95,13 @@ return [
         'header-style' => null,
         'max-width' => '600px',
     ],
+    'create-vehicle' => [
+        // ACL assets.vehicles.create (the component checks it itself)
+        'component-path' => 'modules.assets.components.create-vehicle-modal',
+        'header-name' => 'New vehicle',
+        'header-style' => null,
+        'max-width' => '650px',
+    ],
     'workplace-fields-configurator' => [
         // Super admin only (the component checks it itself)
         'component-path' => 'modules.employees.components.workplace-fields-configurator',

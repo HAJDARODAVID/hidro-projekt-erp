@@ -1,0 +1,47 @@
+{
+    "type": "app_modules_sync",
+    "description": "Assets remaster: the assets module (AssetsController) and its tabs. Same format as app_modules_sync.json; after the next `php artisan app-modules:export` the module is in that file too.",
+    "data": {
+        "modules": [
+            {
+                "id": "d6ef576e-9d0d-479a-bcda-71d4bed88f72",
+                "name": "Assets",
+                "module": "assets",
+                "controller": "AssetsController",
+                "active": true,
+                "routes": [
+                    {
+                        "id": "37842908-da69-4284-9c8f-88b6c20dc13d",
+                        "title": "Index",
+                        "route_name": "getCompanyAssets",
+                        "method": "index",
+                        "active": true,
+                        "resource": null,
+                        "position": 1,
+                        "divider": "right"
+                    },
+                    {
+                        "id": "42b9e815-3277-4169-bbbf-2ee4956f73cc",
+                        "title": "Vozila",
+                        "route_name": "getCompanyVehicles",
+                        "method": "getVehiclesModule",
+                        "active": true,
+                        "resource": null,
+                        "position": 2,
+                        "divider": null
+                    },
+                    {
+                        "id": "c44de55e-738d-4a88-90a3-15f8d478c562",
+                        "title": "Info vozila",
+                        "route_name": "getVehicleInfo",
+                        "method": "getVehicleInfo",
+                        "active": true,
+                        "resource": null,
+                        "position": 3,
+                        "divider": null
+                    }
+                ]
+            }
+        ]
+    }
+}

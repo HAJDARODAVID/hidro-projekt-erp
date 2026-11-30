@@ -2,12 +2,12 @@
 
 use App\Http\Controllers\AccessControlListController;
 use App\Http\Controllers\ApplicationController;
+use App\Http\Controllers\AssetsController;
 use App\Http\Controllers\BdeController;
 use App\Http\Controllers\CostOverviewController;
 use App\Http\Controllers\EmployeesController;
 use App\Http\Controllers\FinanceAccountingController;
 use App\Http\Controllers\HidroProjekt\AdminController;
-use App\Http\Controllers\HidroProjekt\AssetsController;
 use App\Http\Controllers\HidroProjekt\ConstructionSiteController;
 use App\Http\Controllers\HidroProjekt\HumanResourcesController;
 use App\Http\Controllers\HidroProjekt\InternalDeliveryNoteController;
@@ -365,6 +365,27 @@ Route::prefix('/')
                 //     ->group(function () {
                 //         Route::get('/', 'index')->name('getPayrollModule');
                 //     });
+            });
+
+        /*
+        |--------------------------------------------------------------------------
+        | Assets
+        |--------------------------------------------------------------------------
+        |
+        | Register here all the routes that will be used in the company assets.
+        | The old fleet routes (/assets/fleet...) are still in the v2 group above.
+        | No route may be /assets itself: public/assets is a real folder (layout CSS/JS), so the
+        | web server serves it (403) and the request never reaches Laravel.
+        |
+        */
+        Route::prefix('/assets')
+            ->group(function () {
+                Route::controller(AssetsController::class)
+                    ->group(function () {
+                        Route::get('/register', 'index')->name('getCompanyAssets');
+                        Route::get('/vehicles', 'getVehiclesModule')->name('getCompanyVehicles');
+                        Route::get('/vehicle-info', 'getVehicleInfo')->name('getVehicleInfo');
+                    });
             });
 
         /*
