@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use App\Models\CompanyCarsModel;
 use Jenssegers\Agent\Facades\Agent;
 use App\Services\HidroProjekt\ASSETS\CompanyCarService;
+use App\Services\Assets\CompanyAssets\LinkVehiclesToAssetsService;
 
 class AssetsController extends Controller
 {
@@ -19,8 +20,8 @@ class AssetsController extends Controller
     }
 
     /**
-     * Get the main assets module: the company assets register.
-     * For now it shows example data (database/examples/company_assets.json), see GetCompanyAssetsService.
+     * Get the main assets module: the company assets register (company_assets, every category).
+     * Includes the example assets until the kill switch removes them, see RemoveExampleAssetsService.
      */
     public function index()
     {
@@ -74,7 +75,9 @@ class AssetsController extends Controller
             'model' => 'required',
             'valid_to' => 'required',
         ]);
-        CompanyCarsModel::create($request->all());
+        $car = CompanyCarsModel::create($request->all());
+        /**Every vehicle is a company asset too (register) */
+        LinkVehiclesToAssetsService::init()->execute([$car->id]);
         return redirect()->route('hp_companyCars')->with('success', 'Vozilo uspješno dodano!');
     }
 

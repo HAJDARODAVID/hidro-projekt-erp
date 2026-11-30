@@ -4,10 +4,15 @@ namespace App\Services\Assets\CompanyAssets;
 
 use App\Services\BaseDTO;
 use Illuminate\Support\Carbon;
+use App\Models\Assets\CompanyAsset;
+use App\Models\Assets\Vehicles\CompanyVehicleStatus;
 
 /**
  * Class CompanyAssetDto.
- * One asset of the company assets register (GetCompanyAssetsService).
+ * One asset of the company assets register (GetCompanyAssetsService), built from a company_assets row.
+ *
+ * For a vehicle, brand, model, purchase price, status and the registration (= the inspection) come from its
+ * company_cars row, which stays their master (see CompanyAsset); its plates are shown with the name.
  *
  * The book value (straight-line depreciation over the useful life) and the inspection status
  * (same states as the worker certificates: valid | due-soon | expired | no-expiry) are computed.
@@ -24,7 +29,7 @@ class CompanyAssetDto extends BaseDTO
 
     public function __construct(
         public readonly int $id,
-        public readonly string $inventoryNumber,
+        public readonly ?string $inventoryNumber,
         public readonly string $name,
         public readonly string $category,
         public readonly ?string $brand,
@@ -39,41 +44,54 @@ class CompanyAssetDto extends BaseDTO
         public readonly ?string $inspectionType,
         public readonly ?Carbon $nextInspection,
         public readonly ?string $note,
+        public readonly bool $isExample = FALSE,
+        public readonly ?int $vehicleId = NULL,
+        public readonly ?string $plates = NULL,
     ) {}
 
     /**
-     * From one row of the example data file (snake_case keys).
+     * From a company_assets row. Load the relations vehicle, worker and constructionSite first (one query each).
      *
-     * @param array $row
+     * @param CompanyAsset $asset
      * @return self
      */
-    public static function fromArray(array $row): self
+    public static function fromModel(CompanyAsset $asset): self
     {
+        $vehicle = $asset->vehicle;
         $date = fn ($value) => $value ? Carbon::parse($value)->startOfDay() : NULL;
 
+        $brand = $vehicle?->brand ?? $asset->brand;
+        $model = $vehicle?->model ?? $asset->model;
+        $status = $vehicle
+            ? (CompanyVehicleStatus::setByStatus((int) $vehicle->active)->isActive() ? CompanyAsset::STATUS_IN_USE : CompanyAsset::STATUS_DECOMMISSIONED)
+            : ($asset->status ?? CompanyAsset::STATUS_IN_USE);
+
         return new self(
-            id: (int) $row['id'],
-            inventoryNumber: (string) $row['inventory_number'],
-            name: (string) $row['name'],
-            category: (string) $row['category'],
-            brand: $row['brand'] ?? NULL,
-            model: $row['model'] ?? NULL,
-            serialNumber: $row['serial_number'] ?? NULL,
-            location: $row['location'] ?? NULL,
-            assignedTo: $row['assigned_to'] ?? NULL,
-            purchaseDate: $date($row['purchase_date'] ?? NULL),
-            purchasePrice: (float) ($row['purchase_price'] ?? 0),
-            usefulLifeYears: isset($row['useful_life_years']) ? (int) $row['useful_life_years'] : NULL,
-            status: (string) $row['status'],
-            inspectionType: $row['inspection_type'] ?? NULL,
-            nextInspection: $date($row['next_inspection'] ?? NULL),
-            note: $row['note'] ?? NULL,
+            id: $asset->id,
+            inventoryNumber: $asset->inventory_number,
+            name: $asset->name ?: (trim($brand . ' ' . $model) ?: '—'),
+            category: $asset->category,
+            brand: $brand,
+            model: $model,
+            serialNumber: $asset->serial_number,
+            location: $asset->constructionSite?->name ?? $asset->location,
+            assignedTo: $asset->worker?->full_name,
+            purchaseDate: $date($asset->purchase_date),
+            purchasePrice: (float) ($vehicle?->purchase_price ?? $asset->purchase_price ?? 0),
+            usefulLifeYears: $asset->useful_life_years,
+            status: $status,
+            inspectionType: $vehicle ? 'Registration' : $asset->inspection_type,
+            nextInspection: $date($vehicle ? $vehicle->valid_to : $asset->next_inspection),
+            note: $asset->note,
+            isExample: (bool) $asset->is_example,
+            vehicleId: $vehicle?->id,
+            plates: $vehicle?->car_plates,
         );
     }
 
     public function isDecommissioned(): bool
     {
-        return $this->status === GetCompanyAssetsService::STATUS_DECOMMISSIONED;
+        return $this->status === CompanyAsset::STATUS_DECOMMISSIONED;
     }
 
     /**"Kubota U27-4" */

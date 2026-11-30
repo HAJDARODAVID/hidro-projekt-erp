@@ -3,49 +3,24 @@
 namespace App\Services\Assets\CompanyAssets;
 
 use App\Services\BaseService;
-use Illuminate\Support\Facades\File;
+use App\Models\Assets\CompanyAsset;
 
 /**
  * Class GetCompanyAssetsService.
- * The company assets register: Assets -> index (Livewire).
+ * The company assets register: Assets -> index (Livewire), from company_assets (with the vehicle details).
  *
- * EXAMPLE: the register is not in the database yet, the assets come from EXAMPLE_DATA_FILE.
- * To use real data, create a company_assets table with the same fields and change only loadAssets();
- * the filters, the summary and the module stay as they are.
+ * Example assets (is_example) are included and marked, until the kill switch removes them (RemoveExampleAssetsService).
+ * The filters run on the loaded assets; fine for a few hundred assets, move them into the query when there are more.
  *
  * Usage: $service = GetCompanyAssetsService::init()->filter('machinery', 'in-use', 'bager')->execute();
  *        $service->getResponseStatus();  // FALSE when the assets could not be read (getResponse()['message'])
  *        $service->getAssets();          // CompanyAssetDto[] (filtered)
  *        $service->getSummary();         // counts and values of the filtered assets
  *        $service->getCategoryCounts();  // per category, of all the assets
+ *        $service->getExampleCount();    // how many of all the assets are example data
  */
 class GetCompanyAssetsService extends BaseService
 {
-    /**Where the example assets come from (relative to the project root) */
-    public const EXAMPLE_DATA_FILE = 'database/examples/company_assets.json';
-
-    public const STATUS_IN_USE         = 'in-use';
-    public const STATUS_STORAGE        = 'storage';
-    public const STATUS_SERVICE        = 'service';
-    public const STATUS_DECOMMISSIONED = 'decommissioned';
-
-    /**Category => [label, Bootstrap icon] */
-    public const CATEGORIES = [
-        'vehicle'   => ['Vehicles', 'truck'],
-        'machinery' => ['Construction machinery', 'cone-striped'],
-        'equipment' => ['Tools & equipment', 'tools'],
-        'site'      => ['Site equipment', 'building'],
-        'it'        => ['IT equipment', 'laptop'],
-    ];
-
-    /**Status => [label, Bootstrap color] */
-    public const STATUSES = [
-        self::STATUS_IN_USE         => ['In use', 'success'],
-        self::STATUS_STORAGE        => ['In storage', 'secondary'],
-        self::STATUS_SERVICE        => ['In service', 'warning'],
-        self::STATUS_DECOMMISSIONED => ['Decommissioned', 'danger'],
-    ];
-
     private ?string $category = NULL;
 
     private ?string $status = NULL;
@@ -66,15 +41,15 @@ class GetCompanyAssetsService extends BaseService
     /**
      * Set the filters. Unknown categories / statuses and blank values mean "all".
      *
-     * @param mixed $category key of CATEGORIES
-     * @param mixed $status key of STATUSES
-     * @param mixed $search inventory number, name, brand, model, serial number, location or person
+     * @param mixed $category key of CompanyAsset::CATEGORIES
+     * @param mixed $status key of CompanyAsset::STATUSES
+     * @param mixed $search inventory number, name, brand, model, serial number, plates, location or person
      * @return self
      */
     public function filter($category = NULL, $status = NULL, $search = NULL): self
     {
-        $this->category = is_string($category) && array_key_exists($category, self::CATEGORIES) ? $category : NULL;
-        $this->status = is_string($status) && array_key_exists($status, self::STATUSES) ? $status : NULL;
+        $this->category = is_string($category) && array_key_exists($category, CompanyAsset::CATEGORIES) ? $category : NULL;
+        $this->status = is_string($status) && array_key_exists($status, CompanyAsset::STATUSES) ? $status : NULL;
         $search = is_string($search) ? trim($search) : '';
         $this->search = $search === '' ? NULL : mb_substr($search, 0, 100);
         return $this;
@@ -99,7 +74,7 @@ class GetCompanyAssetsService extends BaseService
     }
 
     /**
-     * @return CompanyAssetDto[] the assets that match the filters, by inventory number
+     * @return CompanyAssetDto[] the assets that match the filters: by category, then inventory number
      */
     public function getAssets(): array
     {
@@ -117,7 +92,7 @@ class GetCompanyAssetsService extends BaseService
 
         return [
             'count'                => count($this->assets),
-            'in_use'               => count(array_filter($this->assets, fn (CompanyAssetDto $asset) => $asset->status === self::STATUS_IN_USE)),
+            'in_use'               => count(array_filter($this->assets, fn (CompanyAssetDto $asset) => $asset->status === CompanyAsset::STATUS_IN_USE)),
             'purchase_value'       => round(array_sum(array_map(fn (CompanyAssetDto $asset) => $asset->purchasePrice, $this->assets)), 2),
             'book_value'           => round(array_sum(array_map(fn (CompanyAssetDto $asset) => $asset->bookValue(), $this->assets)), 2),
             'inspections_due_soon' => $inspection(CompanyAssetDto::STATUS_DUE_SOON),
@@ -133,7 +108,7 @@ class GetCompanyAssetsService extends BaseService
     public function getCategoryCounts(): array
     {
         $output = [];
-        foreach (self::CATEGORIES as $key => [$label, $icon]) {
+        foreach (CompanyAsset::CATEGORIES as $key => [$label, $icon]) {
             $assets = array_filter($this->all, fn (CompanyAssetDto $asset) => $asset->category === $key);
             $output[$key] = [
                 'label'      => $label,
@@ -145,18 +120,35 @@ class GetCompanyAssetsService extends BaseService
         return $output;
     }
 
+    /**How many of all the assets (not filtered) are example data */
+    public function getExampleCount(): int
+    {
+        return count(array_filter($this->all, fn (CompanyAssetDto $asset) => $asset->isExample));
+    }
+
     /**
-     * The assets, by inventory number. EXAMPLE: from the example data file.
+     * All the assets with their vehicle, worker and construction site (one query each).
+     * Sorted by category (as CompanyAsset::CATEGORIES), then inventory number (without one last), then name.
      *
      * @return CompanyAssetDto[]
-     * @throws \Throwable when the file is missing or isn't valid JSON
      */
     private function loadAssets(): array
     {
-        $content = json_decode(File::get(base_path(self::EXAMPLE_DATA_FILE)), TRUE, 512, JSON_THROW_ON_ERROR);
+        $assets = CompanyAsset::query()
+            ->with([
+                'vehicle:id,asset_id,car_plates,brand,model,purchase_price,active,valid_to',
+                'worker:id,firstName,lastName',
+                'constructionSite:id,name',
+            ])
+            ->get()
+            ->map(fn (CompanyAsset $asset) => CompanyAssetDto::fromModel($asset))
+            ->all();
 
-        $assets = array_map(fn (array $row) => CompanyAssetDto::fromArray($row), $content['assets'] ?? []);
-        usort($assets, fn (CompanyAssetDto $a, CompanyAssetDto $b) => strcmp($a->inventoryNumber, $b->inventoryNumber));
+        $categoryOrder = array_flip(array_keys(CompanyAsset::CATEGORIES));
+        usort($assets, fn (CompanyAssetDto $a, CompanyAssetDto $b) =>
+            [$categoryOrder[$a->category] ?? 99, $a->inventoryNumber === NULL, $a->inventoryNumber, $a->plates ?? $a->name]
+            <=>
+            [$categoryOrder[$b->category] ?? 99, $b->inventoryNumber === NULL, $b->inventoryNumber, $b->plates ?? $b->name]);
         return $assets;
     }
 
@@ -166,7 +158,7 @@ class GetCompanyAssetsService extends BaseService
         if ($this->status !== NULL && $asset->status !== $this->status) return FALSE;
         if ($this->search === NULL) return TRUE;
 
-        $haystack = [$asset->inventoryNumber, $asset->name, $asset->brand, $asset->model, $asset->serialNumber, $asset->location, $asset->assignedTo];
+        $haystack = [$asset->inventoryNumber, $asset->name, $asset->brand, $asset->model, $asset->serialNumber, $asset->plates, $asset->location, $asset->assignedTo];
         foreach ($haystack as $value) {
             if ($value !== NULL && mb_stripos($value, $this->search) !== FALSE) return TRUE;
         }

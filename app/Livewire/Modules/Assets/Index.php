@@ -3,20 +3,25 @@
 namespace App\Livewire\Modules\Assets;
 
 use Livewire\Attributes\Url;
+use App\Models\Assets\CompanyAsset;
 use App\Livewire\LivewireController;
+use App\Services\Application\Acl\AclService;
 use App\Services\Assets\CompanyAssets\GetCompanyAssetsService;
+use App\Services\Assets\CompanyAssets\RemoveExampleAssetsService;
 
 /**
- * Assets -> index: the company assets register (all categories), with summary and filters.
- * EXAMPLE data for now, see GetCompanyAssetsService.
+ * Assets -> index: the company assets register (company_assets, all categories), with summary and filters.
+ *
+ * Example assets are marked; a super admin removes all of them with the kill switch ("Remove example data",
+ * RemoveExampleAssetsService). The same is possible with `php artisan assets:remove-example-data`.
  */
 class Index extends LivewireController
 {
-    /**Key of GetCompanyAssetsService::CATEGORIES, '' = all */
+    /**Key of CompanyAsset::CATEGORIES, '' = all */
     #[Url('category')]
     public $category = '';
 
-    /**Key of GetCompanyAssetsService::STATUSES, '' = all */
+    /**Key of CompanyAsset::STATUSES, '' = all */
     #[Url('status')]
     public $status = '';
 
@@ -36,6 +41,20 @@ class Index extends LivewireController
         $this->reset('category', 'status', 'search');
     }
 
+    /**
+     * Kill switch: delete all the example assets. Super admins only (checked here, not only on the button).
+     */
+    public function removeExampleData()
+    {
+        $this->closeModal();
+        if (!AclService::current()->isSuperAdmin()) return $this->showException(translator('Only a super admin can remove the example data!'));
+
+        $service = RemoveExampleAssetsService::init()->execute();
+        if (!$service->getResponseStatus()) return $this->showException($service->getResponse()['message']);
+
+        $this->notifyMe($service->getResponse()['message']);
+    }
+
     public function render()
     {
         $service = GetCompanyAssetsService::init()
@@ -51,17 +70,18 @@ class Index extends LivewireController
             'assets'         => $service->getAssets(),
             'summary'        => $service->getSummary(),
             'categories'     => $service->getCategoryCounts(),
-            'categoryLabels' => $translate(GetCompanyAssetsService::CATEGORIES),
-            'categoryIcons'  => array_map(fn ($category) => $category[1], GetCompanyAssetsService::CATEGORIES),
-            'statusLabels'   => $translate(GetCompanyAssetsService::STATUSES),
-            'statusColors'   => array_map(fn ($status) => $status[1], GetCompanyAssetsService::STATUSES),
+            'exampleCount'   => $service->getExampleCount(),
+            'canRemoveExample' => AclService::current()->isSuperAdmin(),
+            'categoryLabels' => $translate(CompanyAsset::CATEGORIES),
+            'categoryIcons'  => array_map(fn ($category) => $category[1], CompanyAsset::CATEGORIES),
+            'statusLabels'   => $translate(CompanyAsset::STATUSES),
+            'statusColors'   => array_map(fn ($status) => $status[1], CompanyAsset::STATUSES),
             'stateLabels'    => [
                 'valid'     => translator('Valid'),
                 'due-soon'  => translator('Due soon'),
                 'expired'   => translator('Expired'),
                 'no-expiry' => translator('No expiry'),
             ],
-            'source'         => GetCompanyAssetsService::EXAMPLE_DATA_FILE,
         ]);
     }
 }

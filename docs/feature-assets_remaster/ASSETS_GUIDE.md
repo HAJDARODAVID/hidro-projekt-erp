@@ -9,7 +9,7 @@ The module has three tabs:
 
 | Tab | Route name | URL | What it shows |
 |---|---|---|---|
-| Index (box icon) | `getCompanyAssets` | `/assets/register` | **Company assets register**: every asset category with values and inspections. **Example data** for now. |
+| Index (box icon) | `getCompanyAssets` | `/assets/register` | **Company assets register** (`company_assets`): every asset category with values and inspections. The real vehicles, plus example assets until the kill switch removes them. |
 | Vozila | `getCompanyVehicles` | `/assets/vehicles` | The vehicles table: registration, current mileage, service status. |
 | Info vozila | `getVehicleInfo` | `/assets/vehicle-info?vehicle={id}` | One vehicle: editable fields, picture, overview, mileage log. |
 
@@ -22,7 +22,7 @@ The old fleet screens (`/assets/fleet…`, `hp_companyCars` and friends) still w
 
 **Contents**
 
-1. [Company assets register (example)](#1-company-assets-register-example)
+1. [Company assets register](#1-company-assets-register)
 2. [Vehicles](#2-vehicles)
 3. [Permissions](#3-permissions)
 4. [Legacy routes](#4-legacy-routes)
@@ -31,19 +31,71 @@ The old fleet screens (`/assets/fleet…`, `hp_companyCars` and friends) still w
 
 ---
 
-## 1. Company assets register (example)
+## 1. Company assets register
 
-The register is not in the database yet. `GetCompanyAssetsService` reads
-**`database/examples/company_assets.json`**: 20 example assets of a water and sewage construction company in
-5 categories. The page shows a banner saying the data is example data.
+All the company assets are in **one table, `company_assets`** (model `App\Models\Assets\CompanyAsset`), one row
+per asset. A type with its own data gets a **1:1 detail table**. Today that is only vehicles: `company_cars.asset_id`.
+Small extras for a category go in the `custom_fields` JSON column.
+
+```text
+company_assets   id, inventory_number (unique, optional), category, name, brand, model, serial_number,
+                 status, location, construction_site_id → construction_sites, worker_id → workers,
+                 purchase_date, purchase_price, useful_life_years, inspection_type, next_inspection,
+                 note, custom_fields (JSON), is_example
+company_cars     + asset_id → company_assets (unique)
+```
 
 | Category | Key | Examples |
 |---|---|---|
-| Vehicles | `vehicle` | van, tipper, car, machine trailer |
+| Vehicles | `vehicle` | the real vehicles (company_cars) |
 | Construction machinery | `machinery` | mini excavator, crawler excavator, backhoe loader, plate compactor |
 | Tools & equipment | `equipment` | pipe laser, PE welding machine, pressure test unit, generator, pump |
 | Site equipment | `site` | site containers |
 | IT equipment | `it` | laptop, BDE tablet, printer |
+
+### Vehicles in the register
+
+Every vehicle has its asset row. The installer links the existing vehicles, and new vehicles get theirs when they
+are created (*New vehicle* modal and the old fleet form, `LinkVehiclesToAssetsService`).
+
+**`company_cars` stays the master of a vehicle's brand, model, purchase price, status and registration.** The
+BDE and the old fleet screens write these there, partly with raw queries, so a copy in `company_assets` could not be
+kept in sync. These columns therefore stay empty on a vehicle's asset row, and the register reads them from the vehicle:
+
+| Register shows | For a vehicle, from |
+|---|---|
+| Name, brand, model | `company_cars.brand` / `model` (the asset's `name` wins if it is set) |
+| Purchase price | `company_cars.purchase_price` |
+| Status | `company_cars.active`: 1 = *In use*, -1 = *Decommissioned* |
+| Next inspection | the registration, `company_cars.valid_to` |
+| Plates | `company_cars.car_plates`, linked to *Info vozila* |
+
+The asset row holds what `company_cars` doesn't have: inventory number, VIN (`serial_number`), location,
+construction site, worker, purchase date, useful life and note. Moving the shared columns out of `company_cars` is
+a later step. It needs the BDE, the workday diary and the old screens to read them from `company_assets` first.
+
+### Example data and the kill switch
+
+So the register shows more than the vehicles until the real assets are entered, the installer loads
+**16 example assets** from `database/examples/company_assets.json` (machinery, tools, site equipment, IT) with
+**`is_example = 1`**. They are marked **Example** in the register, and the banner shows how many there are.
+The example file has no vehicles, because the register shows the real ones. Assignment to a worker is a real link
+now, so the example assets are not assigned to anybody.
+
+**Kill switch** (`RemoveExampleAssetsService`): deletes every asset with `is_example = 1`, all at once. Real assets
+and the vehicles are not touched.
+
+- **In the app**: the **Remove example data** button in the banner, with a confirmation. Only super admins see it,
+  and the action checks this again.
+- **On the server**: `php artisan assets:remove-example-data` (asks first; `--force` skips the question).
+
+The example installer runs **once per environment**, so a deploy doesn't bring the example data back after the kill
+switch. It also runs on dev and production at the next deploy. When the example data isn't needed anywhere any
+more, delete `installers/auto-installations/2026_11_30_120004_company_assets_example_data.php`,
+`database/examples/company_assets.json` and `ImportExampleAssetsService`.
+
+`ImportExampleAssetsService` matches rows by inventory number. A real asset (`is_example = 0`) with the same number
+is never overwritten or turned into an example.
 
 | Status | Key |
 |---|---|
@@ -61,17 +113,9 @@ The register is not in the database yet. `GetCompanyAssetsService` reads
 
 The inspection dates in the example file are fixed dates around 30.11.2026, so as time passes more of them show as expired.
 
-### Moving the register to the database
-
-Only `GetCompanyAssetsService::loadAssets()` knows where the data comes from. To use real data:
-
-1. Create a `company_assets` table with the fields of the example file (`inventory_number`, `name`, `category`,
-   `brand`, `model`, `serial_number`, `location`, `assigned_to`, `purchase_date`, `purchase_price`,
-   `useful_life_years`, `status`, `inspection_type`, `next_inspection`, `note`).
-2. Change `loadAssets()` to read the table and map each row with `CompanyAssetDto::fromArray()`.
-3. Remove the example banner from `livewire/modules/assets/index.blade.php`.
-
-The filters, summary and module don't change.
+The register (`GetCompanyAssetsService`) loads all assets with their vehicle, worker and construction site (one query
+each) and filters them in PHP. That is fine for a few hundred assets. Move the filters into the query when there
+are more. There is no screen to add or edit non-vehicle assets yet. That is the next step for the register.
 
 ---
 
@@ -156,29 +200,40 @@ The menu **Imovina → Vozni park** still links to `hp_companyCars`. To switch t
 
 ## 5. Installation
 
-Nothing runs by hand: the deploy (`auto-install:check`) installs the three new files in
-`installers/auto-installations/`:
+Nothing runs by hand. The deploy runs the migrations first (`artisan:migrate`), then the installers
+(`auto-install:check`).
+
+### Migrations
+
+| File | What it does |
+|---|---|
+| `2026_11_30_000001_create_company_assets_table.php` | the `company_assets` table |
+| `2026_11_30_000002_add_asset_id_to_company_cars_table.php` | `company_cars.asset_id` (unique, foreign key, set to NULL when the asset is deleted) |
+
+### Installers (`installers/auto-installations/`)
 
 | File | Type | What it does |
 |---|---|---|
 | `2026_11_30_120000_assets_module.json` | `app_modules_sync` | the `assets` module (`AssetsController`) and its three tabs |
 | `2026_11_30_120001_assets_acl.json` | `acl_sync` | the three permissions (no roles) |
 | `2026_11_30_120002_assets_hr_translations.php` | translations | Croatian texts for the new screens. It only fills empty translations. |
+| `2026_11_30_120003_link_vehicles_to_assets.php` | basic | an asset row for every existing vehicle, linked by `asset_id` (safe to run again) |
+| `2026_11_30_120004_company_assets_example_data.php` | basic | the 16 example assets, `is_example = 1` (once per environment) |
 
-They are separate files rather than changes to `app_modules_sync.json` / `app_sync_acl.json`, because those files
-are generated from a local database by `app-modules:export` / `acl:export`. The next export from a database that ran
-these installers will include the assets module and permissions. The sync import never deletes anything and matches
-by ID, so the two files don't conflict.
-
-No migration: the `company_cars` table is unchanged.
+The module and ACL files are separate files rather than changes to `app_modules_sync.json` / `app_sync_acl.json`,
+because those files are generated from a local database by `app-modules:export` / `acl:export`. The next export
+from a database that ran these installers will include the assets module and permissions. The sync import never
+deletes anything and matches by ID, so the two files don't conflict.
 
 ---
 
 ## 6. Files
 
-```
+```text
 app/Http/Controllers/AssetsController.php                 moved from HidroProjekt/, v3 module + legacy methods
-app/Models/Assets/Vehicles/CompanyVehicle.php             casts, relations, registration / service status
+app/Console/Commands/RemoveExampleAssetsCommand.php       assets:remove-example-data (kill switch)
+app/Models/Assets/CompanyAsset.php                        the register table, categories, statuses
+app/Models/Assets/Vehicles/CompanyVehicle.php             casts, relations (asset), registration / service status
 app/Models/Assets/Vehicles/CompanyVehicleStatus.php       + status indicator color
 app/Models/Assets/Vehicles/VehicleMileage.php             casts, vehicle relation
 
@@ -192,8 +247,12 @@ app/Services/Assets/Vehicles/
     GetVehicleCurrentMileageService.php  newest entry per vehicle, one query for all
     GetVehicleMileageLogService.php
 app/Services/Assets/CompanyAssets/
-    GetCompanyAssetsService.php          register: load, filter, summary (EXAMPLE data source)
-    CompanyAssetDto.php                  one asset + book value / inspection status
+    GetCompanyAssetsService.php          register: load (with vehicles), filter, summary
+    CompanyAssetDto.php                  one asset (vehicle values from company_cars) + book value / inspection status
+    LinkVehiclesToAssetsService.php      asset row for each vehicle without one
+    ImportExampleAssetsService.php       the example assets, is_example = 1
+    RemoveExampleAssetsService.php       the kill switch
+database/migrations/2026_11_30_00000{1,2}_*.php   company_assets + company_cars.asset_id
 database/examples/company_assets.json   the example assets
 
 app/Livewire/Modules/Assets/             Index, Vehicles, VehicleInfo

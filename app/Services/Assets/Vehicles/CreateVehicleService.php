@@ -3,13 +3,15 @@
 namespace App\Services\Assets\Vehicles;
 
 use App\Services\BaseService;
+use Illuminate\Support\Facades\DB;
 use App\Models\Assets\Vehicles\CompanyVehicle;
-use App\Models\Assets\Vehicles\CompanyVehicleStatus;
 use Illuminate\Support\Facades\Validator;
+use App\Models\Assets\Vehicles\CompanyVehicleStatus;
+use App\Services\Assets\CompanyAssets\LinkVehiclesToAssetsService;
 
 /**
  * Class CreateVehicleService.
- * Creates a new company vehicle (Assets -> "New vehicle"), in use.
+ * Creates a new company vehicle (Assets -> "New vehicle"), in use, with its company asset (register) row.
  * The fields, normalization and rules are the ones of VehicleFields (the same as in Vehicle info -> Basic info).
  *
  * Usage: CreateVehicleService::init()->execute(['plates' => 'VŽ-123-AB', 'brand' => 'Peugeot', 'model' => 'Boxer', 'valid_to' => '2027-05-01'])
@@ -45,7 +47,13 @@ class CreateVehicleService extends BaseService
         }
 
         try {
-            $vehicle = CompanyVehicle::create($attributes);
+            /**The vehicle and its company asset (register) together, or neither */
+            $vehicle = DB::transaction(function () use ($attributes) {
+                $vehicle = CompanyVehicle::create($attributes);
+                $link = LinkVehiclesToAssetsService::init()->execute([$vehicle->id]);
+                if (!$link->getResponseStatus()) throw new \RuntimeException($link->getResponse()['message']);
+                return $vehicle->refresh();
+            });
         } catch (\Throwable $th) {
             return $this->setErrorMessage($th->getMessage());
         }

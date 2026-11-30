@@ -3,19 +3,23 @@
 namespace App\Models\Assets\Vehicles;
 
 use Illuminate\Support\Carbon;
+use App\Models\Assets\CompanyAsset;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 /**
  * A company vehicle: Assets -> Vehicles. The old CompanyCarsModel uses the same table (company_cars).
+ * Every vehicle is the detail of one company asset (asset_id, see CompanyAsset), linked by LinkVehiclesToAssetsService.
  *
  * The registration (valid_to) and the service (last_service_at + service_every, in km) have a due status
  * with the same states as the worker certificates (valid | due-soon | expired | no-expiry), so the same
  * badge is used to show them.
  *
  * @property int $id
+ * @property int|null $asset_id  company_assets
  * @property string $car_plates
  * @property string|null $brand
  * @property string|null $model
@@ -53,6 +57,7 @@ class CompanyVehicle extends Model
     ];
 
     protected $fillable = [
+        'asset_id',
         'car_plates',
         'brand',
         'model',
@@ -66,6 +71,7 @@ class CompanyVehicle extends Model
     ];
 
     protected $casts = [
+        'asset_id'        => 'integer',
         'dop'             => 'date',
         'valid_to'        => 'date',
         'purchase_price'  => 'float',
@@ -73,6 +79,12 @@ class CompanyVehicle extends Model
         'last_service_at' => 'integer',
         'service_every'   => 'integer',
     ];
+
+    /**The company asset this vehicle is the detail of */
+    public function asset(): BelongsTo
+    {
+        return $this->belongsTo(CompanyAsset::class, 'asset_id');
+    }
 
     /**The mileage entries of the vehicle (one per work day report) */
     public function mileage(): HasMany

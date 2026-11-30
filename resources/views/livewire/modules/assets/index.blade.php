@@ -1,8 +1,9 @@
-{{-- Assets -> company assets register (EXAMPLE data, see GetCompanyAssetsService) --}}
+{{-- Assets -> company assets register (company_assets, see GetCompanyAssetsService) --}}
 <div class="px-3">
     @php
         $badge = 'livewire.modules.employees.components.partials.certificate-state-badge';
-        $money = fn ($value) => number_format((float) $value, 2, ',', '.') . ' €';
+        $money = fn ($value) => (float) $value > 0 ? number_format((float) $value, 2, ',', '.') . ' €' : '—';
+        $exampleLabel = translator('Example');
         $inspectionLabels = [];
         $inspectionLabel = function (?string $type) use (&$inspectionLabels) {
             if ($type === NULL) return '';
@@ -10,15 +11,34 @@
         };
     @endphp
 
-    <x-ui.card :border=FALSE :noBodyPadding=TRUE loading="category, status, search, setCategory, resetFilters">
-        {{-- Example data notice --}}
-        <div class="alert alert-info no-border-radius d-flex flex-wrap align-items-center gap-2 py-2 mb-3">
-            <i class="bi bi-info-circle"></i>
-            <div class="flex-fill small">
-                <b>{{ translator('Example data') }}:</b>
-                {{ translator('the company assets register is not in the database yet, the assets come from') }} <code>{{ $source }}</code>.
+    <x-ui.card :border=FALSE :noBodyPadding=TRUE loading="category, status, search, setCategory, resetFilters, removeExampleData">
+        {{-- Example data notice + kill switch (super admins) --}}
+        @if ($exampleCount > 0)
+            <div class="alert alert-info no-border-radius d-flex flex-wrap align-items-center gap-2 py-2 mb-3">
+                <i class="bi bi-info-circle"></i>
+                <div class="flex-fill small">
+                    <b>{{ translator('Example assets in the register') }}: {{ $exampleCount }}</b>,
+                    {{ translator('marked') }} <span class="badge bg-info text-dark no-border-radius">{{ $exampleLabel }}</span>.
+                    {{ translator('A super admin can remove them all at once.') }}
+                </div>
+                @if ($canRemoveExample)
+                    <x-ui.btn type="dan.sm" icon="trash" text="{{ translator('Remove example data') }}" wClickMethod="openModal" />
+                @endif
             </div>
-        </div>
+
+            @if ($canRemoveExample)
+                <x-ui.modal title="{{ translator('Remove example data') }}" :modalStatus=$modalStatus>
+                    <x-ui.card :noBodyPadding=TRUE loading="closeModal, removeExampleData" :border=FALSE>
+                        {{ translator('Delete all the example assets') }} (<b>{{ $exampleCount }}</b>)?
+                        <div class="small text-muted mt-1">{{ translator('Real assets and the vehicles are not touched. This can not be undone.') }}</div>
+                        <div class="d-flex justify-content-center gap-4 mt-3">
+                            <x-ui.btn type="suc" icon="check-lg" wClickMethod="removeExampleData" />
+                            <x-ui.btn type="dan" icon="x-lg" wClickMethod="closeModal" />
+                        </div>
+                    </x-ui.card>
+                </x-ui.modal>
+            @endif
+        @endif
 
         @if (!$ok)
             <div class="alert alert-danger no-border-radius">{{ $message }}</div>
@@ -70,7 +90,7 @@
             {{-- Filters --}}
             <div class="row g-2 mb-2">
                 <div class="col-md-5">
-                    <input type="text" class="form-control form-control-sm no-border-radius" placeholder="{{ translator('Search inventory nr, name, serial nr, location, person') }}" wire:model.live.debounce.300ms="search">
+                    <input type="text" class="form-control form-control-sm no-border-radius" placeholder="{{ translator('Search inventory nr, name, serial nr, plates, location, person') }}" wire:model.live.debounce.300ms="search">
                 </div>
                 <div class="col-md-3">
                     <select class="form-select form-select-sm no-border-radius" wire:model.live="category">
@@ -108,10 +128,20 @@
                     <tbody>
                         @forelse ($assets as $asset)
                             <tr wire:key="ca-asset-{{ $asset->id }}" @class(['text-muted' => $asset->isDecommissioned()])>
-                                <td class="text-nowrap fw-semibold">{{ $asset->inventoryNumber }}</td>
+                                <td class="text-nowrap fw-semibold">{{ $asset->inventoryNumber ?? '—' }}</td>
                                 <td>
-                                    <div>{{ $asset->name }}</div>
-                                    <div class="text-muted">{{ $asset->brandModel() }}@if ($asset->serialNumber) &middot; {{ $asset->serialNumber }}@endif</div>
+                                    <div class="d-flex flex-wrap align-items-center gap-1">
+                                        @if ($asset->vehicleId)
+                                            <a href="{{ route('getVehicleInfo', ['vehicle' => $asset->vehicleId]) }}" class="fw-semibold" title="{{ translator('Vehicle info') }}">{{ $asset->plates }}</a>
+                                            <x-v-divider px=0 />
+                                        @endif
+                                        <span>{{ $asset->name }}</span>
+                                        @if ($asset->isExample) <span class="badge bg-info text-dark no-border-radius">{{ $exampleLabel }}</span> @endif
+                                    </div>
+                                    @php $details = array_filter([$asset->brandModel() !== $asset->name ? $asset->brandModel() : NULL, $asset->serialNumber]); @endphp
+                                    @if ($details)
+                                        <div class="text-muted">{{ implode(' · ', $details) }}</div>
+                                    @endif
                                     @if ($asset->note)
                                         <div class="text-muted fst-italic"><i class="bi bi-chat-left-text"></i> {{ $asset->note }}</div>
                                     @endif

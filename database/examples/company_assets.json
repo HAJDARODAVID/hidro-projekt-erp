@@ -1,80 +1,7 @@
 {
-    "$comment": "EXAMPLE DATA for the company assets register (Assets -> index, /assets/register). Not real assets: replace this file with a company_assets table, see App\\Services\\Assets\\CompanyAssets\\GetCompanyAssetsService. Prices in EUR, useful life in years (straight-line depreciation), next_inspection = registration / service / safety inspection / calibration due date.",
+    "$comment": "EXAMPLE DATA for the company assets register (Assets -> /assets/register). Not real assets. Loaded into company_assets with is_example = 1 by the installer 2026_11_30_120004_company_assets_example_data.php (ImportExampleAssetsService) and removed with the kill switch (RemoveExampleAssetsService). No vehicles: the register shows the real ones (company_cars). Prices in EUR, useful life in years (straight-line depreciation), next_inspection = service / safety inspection / calibration due date.",
     "assets": [
         {
-            "id": 1,
-            "inventory_number": "HP-VOZ-101",
-            "name": "Kombi vozilo",
-            "category": "vehicle",
-            "brand": "Peugeot",
-            "model": "Boxer 2.2 BlueHDi",
-            "serial_number": "VF3YDBMFC12A00101",
-            "location": "Skladište Varaždin",
-            "assigned_to": "Ivan Horvat",
-            "purchase_date": "2022-03-15",
-            "purchase_price": 32500,
-            "useful_life_years": 8,
-            "status": "in-use",
-            "inspection_type": "Registration",
-            "next_inspection": "2027-03-14",
-            "note": null
-        },
-        {
-            "id": 2,
-            "inventory_number": "HP-VOZ-102",
-            "name": "Kiper 3,5 t",
-            "category": "vehicle",
-            "brand": "Iveco",
-            "model": "Daily 35C16",
-            "serial_number": "ZCFC35A0005102",
-            "location": "Gradilište: Vodovod Ivanec",
-            "assigned_to": "Marko Kovačić",
-            "purchase_date": "2021-06-01",
-            "purchase_price": 48900,
-            "useful_life_years": 8,
-            "status": "in-use",
-            "inspection_type": "Registration",
-            "next_inspection": "2026-12-12",
-            "note": null
-        },
-        {
-            "id": 3,
-            "inventory_number": "HP-VOZ-103",
-            "name": "Osobno vozilo",
-            "category": "vehicle",
-            "brand": "Škoda",
-            "model": "Octavia 2.0 TDI",
-            "serial_number": "TMBJG7NX5P0000103",
-            "location": "Uprava Varaždin",
-            "assigned_to": "Ana Babić",
-            "purchase_date": "2023-09-20",
-            "purchase_price": 29800,
-            "useful_life_years": 6,
-            "status": "in-use",
-            "inspection_type": "Service",
-            "next_inspection": "2027-09-19",
-            "note": null
-        },
-        {
-            "id": 4,
-            "inventory_number": "HP-VOZ-104",
-            "name": "Prikolica za prijevoz strojeva",
-            "category": "vehicle",
-            "brand": "Humbaur",
-            "model": "HS 2,7 t",
-            "serial_number": "WHD0000HS27000104",
-            "location": "Skladište Varaždin",
-            "assigned_to": null,
-            "purchase_date": "2020-05-11",
-            "purchase_price": 7400,
-            "useful_life_years": 10,
-            "status": "in-use",
-            "inspection_type": "Registration",
-            "next_inspection": "2026-11-25",
-            "note": "Registracija istekla, termin za tehnički pregled još nije dogovoren."
-        },
-        {
-            "id": 5,
             "inventory_number": "HP-STR-201",
             "name": "Mini bager",
             "category": "machinery",
@@ -82,7 +9,6 @@
             "model": "U27-4",
             "serial_number": "KUB-U274-48211",
             "location": "Gradilište: Kanalizacija Lepoglava",
-            "assigned_to": "Josip Novak",
             "purchase_date": "2020-04-10",
             "purchase_price": 41500,
             "useful_life_years": 10,
@@ -92,7 +18,6 @@
             "note": null
         },
         {
-            "id": 6,
             "inventory_number": "HP-STR-202",
             "name": "Bager guseničar",
             "category": "machinery",
@@ -100,7 +25,6 @@
             "model": "308 CR",
             "serial_number": "CAT0308CRH9X00202",
             "location": "Gradilište: Kanalizacija Lepoglava",
-            "assigned_to": "Josip Novak",
             "purchase_date": "2019-02-18",
             "purchase_price": 98000,
             "useful_life_years": 12,
@@ -110,7 +34,6 @@
             "note": null
         },
         {
-            "id": 7,
             "inventory_number": "HP-STR-203",
             "name": "Kombinirka (rovokopač-utovarivač)",
             "category": "machinery",
@@ -118,7 +41,6 @@
             "model": "3CX Compact",
             "serial_number": "JCB3CXC4T02800203",
             "location": "Servis Zagreb",
-            "assigned_to": "Marko Kovačić",
             "purchase_date": "2018-05-07",
             "purchase_price": 76000,
             "useful_life_years": 12,
@@ -128,7 +50,6 @@
             "note": "Servis hidraulike, povratak planiran 10.12."
         },
         {
-            "id": 8,
             "inventory_number": "HP-STR-204",
             "name": "Vibro ploča",
             "category": "machinery",
@@ -136,7 +57,6 @@
             "model": "DPU 2550H",
             "serial_number": "WN-DPU2550-00204",
             "location": "Skladište Varaždin",
-            "assigned_to": null,
             "purchase_date": "2021-08-30",
             "purchase_price": 6900,
             "useful_life_years": 6,
@@ -146,7 +66,6 @@
             "note": null
         },
         {
-            "id": 9,
             "inventory_number": "HP-STR-205",
             "name": "Vibro nabijač (žaba)",
             "category": "machinery",
@@ -154,7 +73,6 @@
             "model": "BT 65",
             "serial_number": "BOM-BT65-00205",
             "location": "Skladište Varaždin",
-            "assigned_to": null,
             "purchase_date": "2017-03-14",
             "purchase_price": 3200,
             "useful_life_years": 6,
@@ -164,7 +82,6 @@
             "note": "Otpisano 2025. - popravak motora nije isplativ."
         },
         {
-            "id": 10,
             "inventory_number": "HP-OPR-301",
             "name": "Kanalski laser",
             "category": "equipment",
@@ -172,7 +89,6 @@
             "model": "Piper 200",
             "serial_number": "LP200-1730301",
             "location": "Gradilište: Kanalizacija Lepoglava",
-            "assigned_to": "Josip Novak",
             "purchase_date": "2022-01-25",
             "purchase_price": 8400,
             "useful_life_years": 5,
@@ -182,7 +98,6 @@
             "note": null
         },
         {
-            "id": 11,
             "inventory_number": "HP-OPR-302",
             "name": "Aparat za elektrofuzijsko zavarivanje PE cijevi",
             "category": "equipment",
@@ -190,7 +105,6 @@
             "model": "HST 300 Print+",
             "serial_number": "HST300P-2300302",
             "location": "Gradilište: Vodovod Ivanec",
-            "assigned_to": "Marko Kovačić",
             "purchase_date": "2023-04-12",
             "purchase_price": 5600,
             "useful_life_years": 7,
@@ -200,7 +114,6 @@
             "note": null
         },
         {
-            "id": 12,
             "inventory_number": "HP-OPR-303",
             "name": "Uređaj za tlačnu probu cjevovoda",
             "category": "equipment",
@@ -208,7 +121,6 @@
             "model": "RP 50-S",
             "serial_number": "ROT-RP50S-00303",
             "location": "Skladište Varaždin",
-            "assigned_to": null,
             "purchase_date": "2020-10-05",
             "purchase_price": 2300,
             "useful_life_years": 8,
@@ -218,7 +130,6 @@
             "note": "Umjeravanje isteklo - ne koristiti za službene tlačne probe."
         },
         {
-            "id": 13,
             "inventory_number": "HP-OPR-304",
             "name": "Agregat 7 kW",
             "category": "equipment",
@@ -226,7 +137,6 @@
             "model": "EU70is",
             "serial_number": "EAGJ-1100304",
             "location": "Gradilište: Vodovod Ivanec",
-            "assigned_to": "Marko Kovačić",
             "purchase_date": "2021-05-19",
             "purchase_price": 4300,
             "useful_life_years": 8,
@@ -236,7 +146,6 @@
             "note": null
         },
         {
-            "id": 14,
             "inventory_number": "HP-OPR-305",
             "name": "Potopna pumpa za vodu",
             "category": "equipment",
@@ -244,7 +153,6 @@
             "model": "KTV2-50",
             "serial_number": "TSU-KTV250-00305",
             "location": "Gradilište: Kanalizacija Lepoglava",
-            "assigned_to": null,
             "purchase_date": "2022-07-07",
             "purchase_price": 1450,
             "useful_life_years": 5,
@@ -254,7 +162,6 @@
             "note": null
         },
         {
-            "id": 15,
             "inventory_number": "HP-OPR-306",
             "name": "Rezalica za asfalt i beton",
             "category": "equipment",
@@ -262,7 +169,6 @@
             "model": "FS 400 LV",
             "serial_number": "HQ-FS400-00306",
             "location": "Servis Zagreb",
-            "assigned_to": null,
             "purchase_date": "2019-09-09",
             "purchase_price": 3900,
             "useful_life_years": 7,
@@ -272,7 +178,6 @@
             "note": "Zamjena remena i lista."
         },
         {
-            "id": 16,
             "inventory_number": "HP-GRD-401",
             "name": "Gradilišni kontejner - ured",
             "category": "site",
@@ -280,7 +185,6 @@
             "model": "Office 20'",
             "serial_number": "CTX-20OF-00401",
             "location": "Gradilište: Kanalizacija Lepoglava",
-            "assigned_to": null,
             "purchase_date": "2020-03-02",
             "purchase_price": 5200,
             "useful_life_years": 15,
@@ -290,7 +194,6 @@
             "note": null
         },
         {
-            "id": 17,
             "inventory_number": "HP-GRD-402",
             "name": "Gradilišni kontejner - skladište alata",
             "category": "site",
@@ -298,7 +201,6 @@
             "model": "Storage 10'",
             "serial_number": "CTX-10ST-00402",
             "location": "Gradilište: Vodovod Ivanec",
-            "assigned_to": null,
             "purchase_date": "2021-04-15",
             "purchase_price": 2900,
             "useful_life_years": 15,
@@ -308,7 +210,6 @@
             "note": null
         },
         {
-            "id": 18,
             "inventory_number": "HP-IT-501",
             "name": "Prijenosno računalo",
             "category": "it",
@@ -316,7 +217,6 @@
             "model": "ThinkPad T14 Gen 4",
             "serial_number": "PF4A0501",
             "location": "Uprava Varaždin",
-            "assigned_to": "Ana Babić",
             "purchase_date": "2024-02-12",
             "purchase_price": 1450,
             "useful_life_years": 4,
@@ -326,7 +226,6 @@
             "note": null
         },
         {
-            "id": 19,
             "inventory_number": "HP-IT-502",
             "name": "Tablet - BDE unos",
             "category": "it",
@@ -334,7 +233,6 @@
             "model": "Galaxy Tab Active5",
             "serial_number": "R52W40502",
             "location": "Gradilište: Vodovod Ivanec",
-            "assigned_to": "Marko Kovačić",
             "purchase_date": "2024-06-03",
             "purchase_price": 620,
             "useful_life_years": 3,
@@ -344,7 +242,6 @@
             "note": null
         },
         {
-            "id": 20,
             "inventory_number": "HP-IT-503",
             "name": "Multifunkcijski pisač",
             "category": "it",
@@ -352,7 +249,6 @@
             "model": "ECOSYS M2540dn",
             "serial_number": "VCF9Z00503",
             "location": "Uprava Varaždin",
-            "assigned_to": null,
             "purchase_date": "2019-11-18",
             "purchase_price": 480,
             "useful_life_years": 4,
