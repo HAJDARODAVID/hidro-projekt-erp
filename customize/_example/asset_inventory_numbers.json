@@ -1,0 +1,6 @@
+{
+    "$comment": "Example. Copy to customize/{company}/asset_inventory_numbers.json and keep what you need, a category that is left out uses its default pattern (InventoryNumberService::DEFAULT_RULES). Tokens: {prefix}, {plates} (vehicles only), {seq} or {seq:N}. Format: customize/README.md",
+    "vehicle":   "{prefix}/V/{seq:3}",
+    "machinery": "{prefix}-M{seq:5}",
+    "it":        "IT-{prefix}-{seq}"
+}

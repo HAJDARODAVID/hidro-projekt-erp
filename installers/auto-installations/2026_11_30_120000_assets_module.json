@@ -21,23 +21,13 @@
                         "divider": "right"
                     },
                     {
-                        "id": "42b9e815-3277-4169-bbbf-2ee4956f73cc",
-                        "title": "Vozila",
-                        "route_name": "getCompanyVehicles",
-                        "method": "getVehiclesModule",
-                        "active": true,
-                        "resource": null,
-                        "position": 2,
-                        "divider": null
-                    },
-                    {
                         "id": "c44de55e-738d-4a88-90a3-15f8d478c562",
                         "title": "Info vozila",
                         "route_name": "getVehicleInfo",
                         "method": "getVehicleInfo",
                         "active": true,
                         "resource": null,
-                        "position": 3,
+                        "position": 2,
                         "divider": null
                     }
                 ]

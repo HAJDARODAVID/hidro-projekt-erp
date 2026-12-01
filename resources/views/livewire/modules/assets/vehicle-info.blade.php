@@ -62,6 +62,22 @@
                         </div>
                     </x-slot:title>
                     @if ($selectedVehicleData)
+                        {{-- Decommission / back in use (global modal change-vehicle-status): for the vehicle, so on every tab --}}
+                        <x-slot:headerActions>
+                            @php
+                                $vehicleActive = $selectedVehicleData->isActive();
+                                $statusBtn = $vehicleActive ? ['type' => 'dan.sm', 'icon' => 'x-octagon'] : ['type' => 'suc.sm', 'icon' => 'arrow-counterclockwise'];
+                            @endphp
+                            @if ($canChangeStatus)
+                                <div title="{{ $vehicleActive ? translator('Decommission') : translator('Back in use') }}">
+                                    <x-ui.modal.modal-open-btn :btnType="$statusBtn['type']" :icon="$statusBtn['icon']" targetComponent="change-vehicle-status" :params="['vehicleId' => $selectedVehicleData->id]" />
+                                </div>
+                            @else
+                                <div title="{{ translator('You are not allowed to change the vehicle status!') }}">
+                                    <x-ui.btn :type="$statusBtn['type']" :icon="$statusBtn['icon']" :disabled=TRUE />
+                                </div>
+                            @endif
+                        </x-slot:headerActions>
                         @switch ($activeTab)
                             @case ('mileage')
                                 @livewire('modules.assets.components.vehicle-mileage-log', ['vehicleId' => $selectedVehicleData->id], key('vehicle-info-mileage-' . $selectedVehicleData->id))

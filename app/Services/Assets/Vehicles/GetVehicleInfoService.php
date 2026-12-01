@@ -12,7 +12,7 @@ use App\Models\Assets\Vehicles\CompanyVehicleStatus;
  * Usage: $info = GetVehicleInfoService::byId(12);
  *        $info->exists();    // bool
  *        $info->form();      // the editable fields (VehicleFields) as the inputs show them
- *        $info->overview();  // read only: status, current mileage, next service, registration
+ *        $info->overview();  // read only: inventory number, status, current mileage, next service, registration
  */
 class GetVehicleInfoService
 {
@@ -73,6 +73,7 @@ class GetVehicleInfoService
         return [
             'id'                   => $this->vehicle->id,
             'label'                => $this->vehicle->label(),
+            'inventoryNumber'      => $this->vehicle->asset?->inventory_number,
             'active'               => $status->isActive(),
             'status'               => $status->description(),
             'avatarUrl'            => $this->vehicle->avatarUrl(),

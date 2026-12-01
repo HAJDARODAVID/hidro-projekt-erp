@@ -1,8 +1,8 @@
 {
-    "$comment": "EXAMPLE DATA for the company assets register (Assets -> /assets/register). Not real assets. Loaded into company_assets with is_example = 1 by the installer 2026_11_30_120004_company_assets_example_data.php (ImportExampleAssetsService) and removed with the kill switch (RemoveExampleAssetsService). No vehicles: the register shows the real ones (company_cars). Prices in EUR, useful life in years (straight-line depreciation), next_inspection = service / safety inspection / calibration due date.",
+    "$comment": "EXAMPLE DATA for the company assets register (Assets -> /assets/register). Not real assets. Loaded into company_assets with is_example = 1 by the installer 2026_11_30_120004_company_assets_example_data.php (ImportExampleAssetsService) and removed with the kill switch (RemoveExampleAssetsService). No vehicles: the register shows the real ones (company_cars). Inventory numbers follow the rules of customize/hidro-projekt/asset_inventory_numbers.json. Prices in EUR, useful life in years (straight-line depreciation), next_inspection = service / safety inspection / calibration due date.",
     "assets": [
         {
-            "inventory_number": "HP-STR-201",
+            "inventory_number": "HP-STR-0001",
             "name": "Mini bager",
             "category": "machinery",
             "brand": "Kubota",
@@ -18,7 +18,7 @@
             "note": null
         },
         {
-            "inventory_number": "HP-STR-202",
+            "inventory_number": "HP-STR-0002",
             "name": "Bager guseničar",
             "category": "machinery",
             "brand": "Caterpillar",
@@ -34,7 +34,7 @@
             "note": null
         },
         {
-            "inventory_number": "HP-STR-203",
+            "inventory_number": "HP-STR-0003",
             "name": "Kombinirka (rovokopač-utovarivač)",
             "category": "machinery",
             "brand": "JCB",
@@ -50,7 +50,7 @@
             "note": "Servis hidraulike, povratak planiran 10.12."
         },
         {
-            "inventory_number": "HP-STR-204",
+            "inventory_number": "HP-STR-0004",
             "name": "Vibro ploča",
             "category": "machinery",
             "brand": "Wacker Neuson",
@@ -66,7 +66,7 @@
             "note": null
         },
         {
-            "inventory_number": "HP-STR-205",
+            "inventory_number": "HP-STR-0005",
             "name": "Vibro nabijač (žaba)",
             "category": "machinery",
             "brand": "Bomag",
@@ -82,7 +82,7 @@
             "note": "Otpisano 2025. - popravak motora nije isplativ."
         },
         {
-            "inventory_number": "HP-OPR-301",
+            "inventory_number": "HP-OPR-0001",
             "name": "Kanalski laser",
             "category": "equipment",
             "brand": "Leica",
@@ -98,7 +98,7 @@
             "note": null
         },
         {
-            "inventory_number": "HP-OPR-302",
+            "inventory_number": "HP-OPR-0002",
             "name": "Aparat za elektrofuzijsko zavarivanje PE cijevi",
             "category": "equipment",
             "brand": "Hürner",
@@ -114,7 +114,7 @@
             "note": null
         },
         {
-            "inventory_number": "HP-OPR-303",
+            "inventory_number": "HP-OPR-0003",
             "name": "Uređaj za tlačnu probu cjevovoda",
             "category": "equipment",
             "brand": "Rothenberger",
@@ -130,7 +130,7 @@
             "note": "Umjeravanje isteklo - ne koristiti za službene tlačne probe."
         },
         {
-            "inventory_number": "HP-OPR-304",
+            "inventory_number": "HP-OPR-0004",
             "name": "Agregat 7 kW",
             "category": "equipment",
             "brand": "Honda",
@@ -146,7 +146,7 @@
             "note": null
         },
         {
-            "inventory_number": "HP-OPR-305",
+            "inventory_number": "HP-OPR-0005",
             "name": "Potopna pumpa za vodu",
             "category": "equipment",
             "brand": "Tsurumi",
@@ -162,7 +162,7 @@
             "note": null
         },
         {
-            "inventory_number": "HP-OPR-306",
+            "inventory_number": "HP-OPR-0006",
             "name": "Rezalica za asfalt i beton",
             "category": "equipment",
             "brand": "Husqvarna",
@@ -178,7 +178,7 @@
             "note": "Zamjena remena i lista."
         },
         {
-            "inventory_number": "HP-GRD-401",
+            "inventory_number": "HP-GRD-0001",
             "name": "Gradilišni kontejner - ured",
             "category": "site",
             "brand": "Containex",
@@ -194,7 +194,7 @@
             "note": null
         },
         {
-            "inventory_number": "HP-GRD-402",
+            "inventory_number": "HP-GRD-0002",
             "name": "Gradilišni kontejner - skladište alata",
             "category": "site",
             "brand": "Containex",
@@ -210,7 +210,7 @@
             "note": null
         },
         {
-            "inventory_number": "HP-IT-501",
+            "inventory_number": "HP-IT-0001",
             "name": "Prijenosno računalo",
             "category": "it",
             "brand": "Lenovo",
@@ -226,7 +226,7 @@
             "note": null
         },
         {
-            "inventory_number": "HP-IT-502",
+            "inventory_number": "HP-IT-0002",
             "name": "Tablet - BDE unos",
             "category": "it",
             "brand": "Samsung",
@@ -242,7 +242,7 @@
             "note": null
         },
         {
-            "inventory_number": "HP-IT-503",
+            "inventory_number": "HP-IT-0003",
             "name": "Multifunkcijski pisač",
             "category": "it",
             "brand": "Kyocera",

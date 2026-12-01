@@ -12,7 +12,7 @@ use App\Services\Assets\Vehicles\CreateVehicleService;
  * Opened in the global modal (config/global-modal.php, key "create-vehicle"), from Vehicles and Vehicle info.
  *
  * Needs the ACL permission assets.vehicles.create (checked again on create).
- * After the create the vehicles table is refreshed and VehicleInfo::CREATED_EVENT is dispatched
+ * After the create VehicleInfo::CREATED_EVENT is dispatched
  * (Vehicle info selects the new vehicle).
  */
 class CreateVehicleModal extends LivewireController
@@ -48,7 +48,6 @@ class CreateVehicleModal extends LivewireController
         if (!$service->getResponseStatus()) return $this->showException($response['message']);
 
         $this->closeGlobalModal();
-        $this->refreshTable(VehiclesTable::class);
         $this->dispatch(VehicleInfo::CREATED_EVENT, id: $response['data']->id);
         $this->notifyMe($response['message']);
     }

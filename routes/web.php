@@ -383,7 +383,6 @@ Route::prefix('/')
                 Route::controller(AssetsController::class)
                     ->group(function () {
                         Route::get('/register', 'index')->name('getCompanyAssets');
-                        Route::get('/vehicles', 'getVehiclesModule')->name('getCompanyVehicles');
                         Route::get('/vehicle-info', 'getVehicleInfo')->name('getVehicleInfo');
                     });
             });

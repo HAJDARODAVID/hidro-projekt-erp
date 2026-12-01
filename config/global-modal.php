@@ -102,6 +102,13 @@ return [
         'header-style' => null,
         'max-width' => '650px',
     ],
+    'change-vehicle-status' => [
+        // ACL assets.vehicles.status (the component checks it itself). Params: vehicleId
+        'component-path' => 'modules.assets.components.change-vehicle-status',
+        'header-name' => 'Vehicle status',
+        'header-style' => null,
+        'max-width' => '450px',
+    ],
     'workplace-fields-configurator' => [
         // Super admin only (the component checks it itself)
         'component-path' => 'modules.employees.components.workplace-fields-configurator',

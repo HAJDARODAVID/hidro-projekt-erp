@@ -37,7 +37,11 @@
                 <table class="table table-sm small mb-2">
                     <tbody>
                         <tr>
-                            <td class="text-muted" style="width: 45%">{{ translator('Status') }}</td>
+                            <td class="text-muted" style="width: 45%">{{ translator('Inventory nr') }}</td>
+                            <td class="fw-semibold">{{ $overview['inventoryNumber'] ?? '—' }}</td>
+                        </tr>
+                        <tr>
+                            <td class="text-muted">{{ translator('Status') }}</td>
                             <td>
                                 <span @class(['badge no-border-radius', 'bg-success' => $overview['active'], 'bg-danger' => !$overview['active']])>{{ translator($overview['status']) }}</span>
                             </td>
@@ -82,7 +86,6 @@
                         </tr>
                     </tbody>
                 </table>
-                @livewire('modules.assets.components.change-vehicle-status', ['vehicleId' => $overview['id'], 'small' => FALSE], key('vehicle-basic-info-status-' . $overview['id']))
             </div>
 
             {{-- Picture --}}

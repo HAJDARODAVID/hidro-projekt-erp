@@ -81,7 +81,6 @@ class VehicleBasicInfo extends LivewireController
 
         /**Plates, brand and model are shown in the vehicle list and the card title of the parent */
         if (in_array($field, ['plates', 'brand', 'model'], TRUE)) $this->dispatch(VehicleInfo::INFO_CHANGED_EVENT);
-        $this->refreshTable(VehiclesTable::class);
     }
 
     /**

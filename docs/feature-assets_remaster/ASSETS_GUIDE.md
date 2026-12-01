@@ -5,12 +5,11 @@
 The assets part of the app is rebuilt on the v3 standards used by Employees, Working hours and Payroll: a thin
 controller with `module()`, Livewire modules, single-purpose services, ACL permissions and translations.
 
-The module has three tabs:
+The module has two tabs:
 
 | Tab | Route name | URL | What it shows |
 |---|---|---|---|
 | Index (box icon) | `getCompanyAssets` | `/assets/register` | **Company assets register** (`company_assets`): every asset category with values and inspections. The real vehicles, plus example assets until the kill switch removes them. |
-| Vozila | `getCompanyVehicles` | `/assets/vehicles` | The vehicles table: registration, current mileage, service status. |
 | Info vozila | `getVehicleInfo` | `/assets/vehicle-info?vehicle={id}` | One vehicle: editable fields, picture, overview, mileage log. |
 
 The old fleet screens (`/assets/fleet…`, `hp_companyCars` and friends) still work. See [Legacy routes](#4-legacy-routes).
@@ -38,7 +37,7 @@ per asset. A type with its own data gets a **1:1 detail table**. Today that is o
 Small extras for a category go in the `custom_fields` JSON column.
 
 ```text
-company_assets   id, inventory_number (unique, optional), category, name, brand, model, serial_number,
+company_assets   id, inventory_number (unique, automatic), category, name, brand, model, serial_number,
                  status, location, construction_site_id → construction_sites, worker_id → workers,
                  purchase_date, purchase_price, useful_life_years, inspection_type, next_inspection,
                  note, custom_fields (JSON), is_example
@@ -73,6 +72,38 @@ kept in sync. These columns therefore stay empty on a vehicle's asset row, and t
 The asset row holds what `company_cars` doesn't have: inventory number, VIN (`serial_number`), location,
 construction site, worker, purchase date, useful life and note. Moving the shared columns out of `company_cars` is
 a later step. It needs the BDE, the workday diary and the old screens to read them from `company_assets` first.
+
+### Inventory numbers
+
+Every asset gets an **automatic inventory number** when it is created (`InventoryNumberService`). The numbers follow the
+company's rules in `customize/hidro-projekt/asset_inventory_numbers.json`, one pattern per category:
+
+| Category | Pattern | Example |
+|---|---|---|
+| Vehicles | `{prefix}-{plates}` | plates VŽ-482-TH → `HP-VZ482TH` |
+| Construction machinery | `{prefix}-STR-{seq:4}` | `HP-STR-0006` |
+| Tools & equipment | `{prefix}-OPR-{seq:4}` | `HP-OPR-0007` |
+| Site equipment | `{prefix}-GRD-{seq:4}` | `HP-GRD-0003` |
+| IT equipment | `{prefix}-IT-{seq:4}` | `HP-IT-0004` |
+
+- **`{prefix}`** is the company code, `HP`, from `customize/hidro-projekt/company.json` (`CompanyProfileService::code()`).
+  There is no companies table yet. When it comes, only `CompanyProfileService` (the code) and
+  `CustomizeService::currentCompany()` (which company is active) have to change.
+- **`{plates}`** is the plates in upper case, letters and digits only: Č and Ć → C, Đ → D, Š → S, Ž → Z.
+- **`{seq:4}`** is the next running number of that pattern, with 4 digits. The example assets count too, so while
+  they are there the first real machine is `HP-STR-0006`.
+- **A number is never given twice.** A number that is taken gets `-2`, `-3` and so on. Vehicles #6 and #7 both have
+  the plates `VŽ-831-NU` (both in use), so they are `HP-VZ831NU` and `HP-VZ831NU-2`.
+- **A number is given once.** Changing the plates later doesn't change it, because the number is on the labels and in
+  the books.
+- A vehicle without plates gets no number. It gets one when `AssignInventoryNumbersService` runs again after the
+  plates are entered.
+- The file format and all the tokens are in `customize/README.md`. An invalid pattern is ignored and written to the
+  log, and the category uses its default (`InventoryNumberService::DEFAULT_RULES`).
+
+The installer `2026_11_30_120005_assign_inventory_numbers.php` gave the existing vehicles their numbers. The numbers in
+the example file follow the same rules. The number is shown and searchable in the register, and *Info vozila* shows it in
+the overview.
 
 ### Example data and the kill switch
 
@@ -124,16 +155,8 @@ are more. There is no screen to add or edit non-vehicle assets yet. That is the 
 Vehicles stay in the `company_cars` table, so the BDE, the workday diary and the mileage keep working as before.
 The new code uses `App\Models\Assets\Vehicles\CompanyVehicle`. The old `CompanyCarsModel` reads the same table.
 
-### Vehicles tab
-
-A table of the vehicles **in use**. The *Status* filter shows the decommissioned vehicles or all of them. A row opens
-the vehicle in *Info vozila*.
-
-| Column | Source |
-|---|---|
-| Registration valid until | `valid_to`, with a badge when due soon (30 days) or expired |
-| Mileage (km) | the **newest** mileage entry. Not the highest: old entries have typos such as 2,650,850 km. This is the same rule as the BDE. |
-| Service | km to the next service (`last_service_at + service_every − current mileage`), badge when within 1,000 km or overdue. `—` when the interval isn't set. |
+There is no separate vehicles table. The register (*Index* tab, category *Vehicles*) lists every vehicle with its
+plates, registration and value, and the plates open the vehicle in *Info vozila*.
 
 ### Vehicle info tab
 
@@ -144,15 +167,20 @@ selected vehicle on the right.
   service interval (km). Each field is saved on its own when it loses focus, as in the worker basic info.
   Plates are stored in uppercase, prices may be written as `12.500,50` and km as `30.000`. Plates already used by
   another vehicle in use are refused: `VŽ-123-AB`, `VŽ 123 AB` and `vž123ab` count as the same plates.
-- **Overview**: status, registration (with days left), current mileage and next service.
-- **Decommission / Back in use** button.
+- **Overview**: inventory number, status, registration (with days left; a badge when due within 30 days or expired),
+  current mileage and next service. The current mileage is the **newest** mileage entry, not the highest: old entries
+  have typos such as 2,650,850 km. This is the same rule as the BDE. The next service is
+  `last_service_at + service_every`, with a badge when it is within 1,000 km or overdue.
+- **Decommission / Back in use** button: in the card header, right of the *Basic info* / *Mileage log* tabs, so it
+  is there on both tabs. It opens the confirmation in the global modal `change-vehicle-status`
+  (`ChangeVehicleStatus`, params `vehicleId`).
 - **Picture**: upload (jpg, png or webp, up to 5 MB) into `public/images/assets/cars`, the folder the old screen
   uses. The web server needs write access to that folder (see `ToDo`).
 - **Mileage log**: the start and end km from the work day reports, with the date and construction site, newest first, 50
   at a time. It also shows the km driven this year. Suspicious entries (end lower than start, a value missing, or more than 1,500 km in a day)
   are shown in red and left out of the total.
 
-**New vehicle**: the green button on both tabs opens the global modal `create-vehicle` (`CreateVehicleModal`).
+**New vehicle**: the green button above the vehicle list opens the global modal `create-vehicle` (`CreateVehicleModal`).
 Plates, brand, model and registration are required, as in the old form.
 
 **Decommission**: sets `active = -1`. The vehicle can no longer be picked in the workday diary or the BDE, and its
@@ -164,9 +192,9 @@ mileage log is kept. *Back in use* is refused when another vehicle in use has th
 
 | Key | Name | Guards |
 |---|---|---|
-| `assets.vehicles.create` | Create new vehicle | the *New vehicle* buttons and `CreateVehicleModal::create()` |
+| `assets.vehicles.create` | Create new vehicle | the *New vehicle* button and `CreateVehicleModal::create()` |
 | `assets.vehicles.edit` | Edit vehicle info | the basic info fields and the picture |
-| `assets.vehicles.status` | Decommission / reactivate vehicle | the status buttons and `ChangeVehicleStatus::changeStatus()` |
+| `assets.vehicles.status` | Decommission / reactivate vehicle | the status button in the header (disabled without it) and `ChangeVehicleStatus::changeStatus()` |
 
 Every permission is checked again in the Livewire action, not only on the button. Super admins have all of them.
 **No role is shipped**: give the permissions to a role (e.g. a fleet manager role) in `/app/acl`.
@@ -182,7 +210,7 @@ The v2 fleet routes stay in the `userRights` group and are now served by the sam
 
 | Route | Replaced by |
 |---|---|
-| `hp_companyCars` GET `/assets/fleet` | `getCompanyVehicles` |
+| `hp_companyCars` GET `/assets/fleet` | `getVehicleInfo` (the vehicle list) |
 | `hp_showCompanyCar` GET `/assets/fleet/{plates}` | `getVehicleInfo` |
 | `hp_addCompanyCars` POST `/assets/fleet` | `create-vehicle` modal |
 | `hp_uploadCarAvatarImage` POST `/assets/fleet/carAvatar` | picture upload in Basic info |
@@ -190,7 +218,7 @@ The v2 fleet routes stay in the `userRights` group and are now served by the sam
 
 The menu **Imovina → Vozni park** still links to `hp_companyCars`. To switch to the new module:
 
-1. In the **Menu builder** (`/app/menu-builder`), change the link to `getCompanyVehicles` (or add the whole assets
+1. In the **Menu builder** (`/app/menu-builder`), change the link to `getVehicleInfo` (or add the whole assets
    module with *Add a group with all the routes of the module*), then export the menus.
 2. Once nothing links to the old routes, delete them from `routes/web.php`, the `@deprecated` methods of
    `AssetsController`, `resources/views/hidro-projekt/ASSETS/`, `app/Livewire/HidroProjekt/Assets/`,
@@ -214,11 +242,12 @@ Nothing runs by hand. The deploy runs the migrations first (`artisan:migrate`), 
 
 | File | Type | What it does |
 |---|---|---|
-| `2026_11_30_120000_assets_module.json` | `app_modules_sync` | the `assets` module (`AssetsController`) and its three tabs |
+| `2026_11_30_120000_assets_module.json` | `app_modules_sync` | the `assets` module (`AssetsController`) and its two tabs |
 | `2026_11_30_120001_assets_acl.json` | `acl_sync` | the three permissions (no roles) |
 | `2026_11_30_120002_assets_hr_translations.php` | translations | Croatian texts for the new screens. It only fills empty translations. |
 | `2026_11_30_120003_link_vehicles_to_assets.php` | basic | an asset row for every existing vehicle, linked by `asset_id` (safe to run again) |
 | `2026_11_30_120004_company_assets_example_data.php` | basic | the 16 example assets, `is_example = 1` (once per environment) |
+| `2026_11_30_120005_assign_inventory_numbers.php` | basic | the automatic inventory number for every asset without one (the vehicles linked before) |
 
 The module and ACL files are separate files rather than changes to `app_modules_sync.json` / `app_sync_acl.json`,
 because those files are generated from a local database by `app-modules:export` / `acl:export`. The next export
@@ -246,19 +275,23 @@ app/Services/Assets/Vehicles/
     GetVehicleInfoService.php            form values + overview
     GetVehicleCurrentMileageService.php  newest entry per vehicle, one query for all
     GetVehicleMileageLogService.php
+app/Services/Application/CompanyProfileService.php    the company code (customize/{company}/company.json until there is a companies table)
 app/Services/Assets/CompanyAssets/
     GetCompanyAssetsService.php          register: load (with vehicles), filter, summary
     CompanyAssetDto.php                  one asset (vehicle values from company_cars) + book value / inspection status
-    LinkVehiclesToAssetsService.php      asset row for each vehicle without one
+    LinkVehiclesToAssetsService.php      asset row (with its inventory number) for each vehicle without one
+    InventoryNumberService.php           the automatic inventory numbers, by the company's rules
+    AssignInventoryNumbersService.php    a number for every asset without one
     ImportExampleAssetsService.php       the example assets, is_example = 1
     RemoveExampleAssetsService.php       the kill switch
 database/migrations/2026_11_30_00000{1,2}_*.php   company_assets + company_cars.asset_id
 database/examples/company_assets.json   the example assets
+customize/hidro-projekt/company.json    company code HP
+customize/hidro-projekt/asset_inventory_numbers.json   inventory number rules
 
-app/Livewire/Modules/Assets/             Index, Vehicles, VehicleInfo
-app/Livewire/Modules/Assets/Components/  VehiclesTable, VehicleTableActions, ChangeVehicleStatus,
-                                         CreateVehicleModal, VehicleBasicInfo, VehicleMileageLog
+app/Livewire/Modules/Assets/             Index, VehicleInfo
+app/Livewire/Modules/Assets/Components/  ChangeVehicleStatus, CreateVehicleModal, VehicleBasicInfo, VehicleMileageLog
 resources/views/livewire/modules/assets/ the views of the above
-config/global-modal.php                  + create-vehicle
+config/global-modal.php                  + create-vehicle, change-vehicle-status
 routes/web.php                           + the v3 /assets group
 ```

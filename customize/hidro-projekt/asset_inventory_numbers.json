@@ -1,0 +1,8 @@
+{
+    "$comment": "Hidro-projekt rules for the automatic inventory numbers of the company assets: one pattern per category. {prefix} = code in company.json, {plates} = the vehicle plates (VŽ-482-TH => VZ482TH), {seq:4} = running number with 4 digits. Format: customize/README.md",
+    "vehicle":   "{prefix}-{plates}",
+    "machinery": "{prefix}-STR-{seq:4}",
+    "equipment": "{prefix}-OPR-{seq:4}",
+    "site":      "{prefix}-GRD-{seq:4}",
+    "it":        "{prefix}-IT-{seq:4}"
+}

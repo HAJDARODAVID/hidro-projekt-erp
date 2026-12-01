@@ -28,6 +28,10 @@ class VehicleInfo extends LivewireController
     #[Locked]
     public bool $canCreate = FALSE;
 
+    /**Can the user change the vehicle status? Only for the header button, ChangeVehicleStatus checks again. */
+    #[Locked]
+    public bool $canChangeStatus = FALSE;
+
     #[Url('search')]
     public $vehicleSearch = NULL;
 
@@ -45,6 +49,7 @@ class VehicleInfo extends LivewireController
     public function mount()
     {
         $this->canCreate = AclService::current()->can(CreateVehicleModal::PERMISSION);
+        $this->canChangeStatus = AclService::current()->can(ChangeVehicleStatus::PERMISSION);
         $this->setTabs([
             'basic-info' => translator('Basic info'),
             'mileage'    => translator('Mileage log'),

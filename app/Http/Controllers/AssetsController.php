@@ -30,16 +30,6 @@ class AssetsController extends Controller
     }
 
     /**
-     * Module for the company vehicles (fleet).
-     * Table of all the vehicles with the registration, mileage and service status.
-     */
-    public function getVehiclesModule()
-    {
-        return $this->setMainTitle(translator('Assets: vehicles'))
-            ->module('vehicles');
-    }
-
-    /**
      * Module for the individual vehicle info.
      * Display all the information of a vehicle, the mileage log, and enable editing.
      */
@@ -55,12 +45,12 @@ class AssetsController extends Controller
     |--------------------------------------------------------------------------
     |
     | Still used by the "Imovina -> Vozni park" menu link (hp_companyCars).
-    | Replaced by getVehiclesModule() and getVehicleInfo(); remove them together with the
+    | Replaced by getVehicleInfo(); remove them together with the
     | old routes once the menu points to the new module.
     |
     */
 
-    /** @deprecated use getVehiclesModule() */
+    /** @deprecated use getVehicleInfo() */
     public function companyCars()
     {
         return view('hidro-projekt.ASSETS.companyCars');

@@ -1,0 +1,4 @@
+{
+    "$comment": "Example. Copy to customize/{company}/company.json. code: letters and digits, max 10, upper case (without the file: the initials of the folder name, hidro-projekt => HP)",
+    "code": "ACME"
+}

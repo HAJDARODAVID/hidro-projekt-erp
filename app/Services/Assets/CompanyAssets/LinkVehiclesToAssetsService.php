@@ -11,8 +11,9 @@ use Illuminate\Support\Facades\DB;
  * Every vehicle (company_cars) is the detail of one company asset: this creates the asset row
  * (category "vehicle") for each vehicle that has none yet, and links it (company_cars.asset_id).
  *
- * The asset row only gets the category: brand, model, purchase price, status and registration stay in company_cars
- * (see CompanyAsset). Safe to run any number of times, linked vehicles are skipped.
+ * The asset row gets the category and the inventory number (InventoryNumberService, from the plates); brand, model,
+ * purchase price, status and registration stay in company_cars (see CompanyAsset).
+ * Safe to run any number of times, linked vehicles are skipped.
  *
  * Used by the installer (the existing vehicles), CreateVehicleService and the old "add vehicle" form.
  *
@@ -37,11 +38,16 @@ class LinkVehiclesToAssetsService extends BaseService
                 $vehicles = DB::table('company_cars')
                     ->whereNull('asset_id')
                     ->when($vehicleIds !== NULL, fn ($query) => $query->whereIn('id', $vehicleIds))
+                    ->orderBy('id')
                     ->lockForUpdate()
-                    ->pluck('id');
+                    ->pluck('car_plates', 'id');
 
-                foreach ($vehicles as $vehicleId) {
-                    $asset = CompanyAsset::create(['category' => CompanyAsset::CATEGORY_VEHICLE]);
+                $numbers = InventoryNumberService::init();
+                foreach ($vehicles as $vehicleId => $plates) {
+                    $asset = CompanyAsset::create([
+                        'category'         => CompanyAsset::CATEGORY_VEHICLE,
+                        'inventory_number' => $numbers->next(CompanyAsset::CATEGORY_VEHICLE, $plates),
+                    ]);
                     /**Query builder: linking is not a change of the vehicle, its updated_at stays */
                     DB::table('company_cars')->where('id', $vehicleId)->update(['asset_id' => $asset->id]);
                 }

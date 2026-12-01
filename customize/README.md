@@ -1,13 +1,16 @@
 # Customize folder
 
-Per company **GUI** customizations: which fields a screen shows, their labels, options and order.
-The database always has every field. A customization only decides what the screen uses.
+Per company customizations: which fields a screen shows (their labels, options and order), the company profile and
+the company's rules, such as the inventory numbers. The database always has every field. A customization only decides
+what the screen uses.
 
 ```
 customize/
   _example/                 examples of every option (not a company)
   hidro-projekt/            one folder per company (folder name = company)
     workplace_fields.json   Employees → Workplaces (contracts)
+    company.json            company profile: the company code (HP)
+    asset_inventory_numbers.json   Assets → automatic inventory numbers
 ```
 
 ## Which company is active
@@ -43,6 +46,48 @@ Unknown fields, tabs or types are ignored and listed as warnings on the screen
 (*Field configuration → Show JSON*).
 
 Full example: [`_example/workplace_fields.json`](_example/workplace_fields.json).
+
+## company.json
+
+The company profile, until there is a companies table. Read it with `CompanyProfileService`, which is the only
+class that has to change when the table comes.
+
+| Key | What it does |
+|---|---|
+| `code` | Short company code: letters and digits, up to 10, stored in upper case. It is the `{prefix}` of the inventory numbers. Without it: the initials of the folder name (`hidro-projekt` → `HP`). |
+
+## asset_inventory_numbers.json
+
+The rules of the automatic inventory numbers of the company assets (`InventoryNumberService`): one pattern per
+category. A category the file leaves out uses its default from `InventoryNumberService::DEFAULT_RULES`. Those
+defaults are the same as the Hidro-projekt rules.
+
+```json
+{
+    "vehicle":   "{prefix}-{plates}",
+    "machinery": "{prefix}-STR-{seq:4}",
+    "equipment": "{prefix}-OPR-{seq:4}",
+    "site":      "{prefix}-GRD-{seq:4}",
+    "it":        "{prefix}-IT-{seq:4}"
+}
+```
+
+| Token | Value |
+|---|---|
+| `{prefix}` | the company code (`company.json`), e.g. `HP` |
+| `{plates}` | **vehicles only**: the plates, upper case letters and digits without diacritics, `VŽ-482-TH` → `VZ482TH` |
+| `{seq}`, `{seq:N}` | the next running number of the pattern, with N digits (1–10), e.g. `{seq:4}` → `0006` |
+
+- A pattern needs `{seq}` or `{plates}`, and can have `{seq}` only once. Besides the tokens, it can contain only
+  letters, digits and `-` `/` `.` `_`.
+- A number that is taken gets `-2`, `-3` and so on (e.g. two vehicles with the same plates).
+- A number is given once, when the asset is created. Changing a rule doesn't renumber the existing assets.
+- An invalid pattern or an unknown category is ignored and written to the log (`storage/logs`), and the category
+  uses its default pattern.
+- Invalid JSON in this file or in `company.json` is not ignored: the *New vehicle* modal refuses to create a vehicle,
+  with an error that names the file, until the file is fixed.
+
+Example with other patterns: [`_example/asset_inventory_numbers.json`](_example/asset_inventory_numbers.json).
 
 ## Adding a new customizable screen
 
