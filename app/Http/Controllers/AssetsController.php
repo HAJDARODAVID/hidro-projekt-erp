@@ -82,7 +82,7 @@ class AssetsController extends Controller
         ]);
     }
 
-    /** @deprecated use the picture upload in Vehicle info -> Basic info (VehicleBasicInfo) */
+    /** @deprecated use the picture upload in Vehicle info -> Overview (VehicleOverview) */
     public function uploadCarAvatarImage(Request $request)
     {
         foreach (['carAvatarFolder', 'carAvatarCamera'] as $input) {

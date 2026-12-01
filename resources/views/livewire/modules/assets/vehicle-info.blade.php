@@ -53,38 +53,78 @@
 
             {{-- Selected vehicle --}}
             <div class="col-md d-flex flex-column">
-                <x-ui.card class="flex-fill d-flex flex-column" headerHight=48 loading='selectVehicle, selectTab'>
+                <x-ui.card class="flex-fill d-flex flex-column" loading='selectVehicle, selectTab'>
+                    {{-- Title on the first line, the tabs (up to 8, customized per company) on the second --}}
                     <x-slot:title>
-                        <div class="d-flex gap-2 align-items-center">
-                            <div class="">{{ translator('Vehicle info') }}@if ($selectedVehicleData): <span class="fw-bold">{{ $selectedVehicleData->label() }}</span>@endif</div>
-                            <x-v-divider class="align-self-stretch" />
-                            <x-ui.nav-tabs :tabs=$tabs :selectedTab=$activeTab py=1/>
+                        <div class="text-truncate" @if ($selectedVehicleData) title="{{ $selectedVehicleData->label() }}" @endif>
+                            {{ translator('Vehicle info') }}@if ($selectedVehicleData): <span class="fw-bold">{{ $selectedVehicleData->label() }}</span>@endif
                         </div>
+                        @if ($selectedVehicleData)
+                            <div class="mt-1"><x-ui.nav-tabs :tabs=$tabs :selectedTab=$activeTab py=1/></div>
+                        @endif
                     </x-slot:title>
-                    @if ($selectedVehicleData)
-                        {{-- Decommission / back in use (global modal change-vehicle-status): for the vehicle, so on every tab --}}
+                    @if ($selectedVehicleData || $isSuperAdmin)
                         <x-slot:headerActions>
-                            @php
-                                $vehicleActive = $selectedVehicleData->isActive();
-                                $statusBtn = $vehicleActive ? ['type' => 'dan.sm', 'icon' => 'x-octagon'] : ['type' => 'suc.sm', 'icon' => 'arrow-counterclockwise'];
-                            @endphp
-                            @if ($canChangeStatus)
-                                <div title="{{ $vehicleActive ? translator('Decommission') : translator('Back in use') }}">
-                                    <x-ui.modal.modal-open-btn :btnType="$statusBtn['type']" :icon="$statusBtn['icon']" targetComponent="change-vehicle-status" :params="['vehicleId' => $selectedVehicleData->id]" />
-                                </div>
-                            @else
-                                <div title="{{ translator('You are not allowed to change the vehicle status!') }}">
-                                    <x-ui.btn :type="$statusBtn['type']" :icon="$statusBtn['icon']" :disabled=TRUE />
-                                </div>
-                            @endif
+                            <div class="d-flex gap-1">
+                                @if ($isSuperAdmin)
+                                    <div title="{{ translator('Customize the vehicle fields (super admin)') }}">
+                                        <x-ui.modal.modal-open-btn btnType="lig.sm" icon="gear" targetComponent="vehicle-fields-configurator" />
+                                    </div>
+                                @endif
+                                @if ($selectedVehicleData)
+                                    {{-- Decommission / back in use (global modal change-vehicle-status): for the vehicle, so on every tab --}}
+                                    @php
+                                        $vehicleActive = $selectedVehicleData->isActive();
+                                        $statusBtn = $vehicleActive ? ['type' => 'dan.sm', 'icon' => 'x-octagon'] : ['type' => 'suc.sm', 'icon' => 'arrow-counterclockwise'];
+                                    @endphp
+                                    @if ($canChangeStatus)
+                                        <div title="{{ $vehicleActive ? translator('Decommission') : translator('Back in use') }}">
+                                            <x-ui.modal.modal-open-btn :btnType="$statusBtn['type']" :icon="$statusBtn['icon']" targetComponent="change-vehicle-status" :params="['vehicleId' => $selectedVehicleData->id]" />
+                                        </div>
+                                    @else
+                                        <div title="{{ translator('You are not allowed to change the vehicle status!') }}">
+                                            <x-ui.btn :type="$statusBtn['type']" :icon="$statusBtn['icon']" :disabled=TRUE />
+                                        </div>
+                                    @endif
+                                @endif
+                            </div>
                         </x-slot:headerActions>
-                        @switch ($activeTab)
-                            @case ('mileage')
-                                @livewire('modules.assets.components.vehicle-mileage-log', ['vehicleId' => $selectedVehicleData->id], key('vehicle-info-mileage-' . $selectedVehicleData->id))
-                                @break
-                            @default
-                                @livewire('modules.assets.components.vehicle-basic-info', ['vehicleId' => $selectedVehicleData->id], key('vehicle-info-basic-info-' . $selectedVehicleData->id))
-                        @endswitch
+                    @endif
+
+                    @if (!empty($warnings))
+                        <div class="alert alert-danger py-2 no-border-radius mb-2 small">
+                            <b>{{ translator('Ignored in the customization') }} (customize/.../vehicle_fields.json):</b>
+                            <ul class="mb-0">@foreach ($warnings as $warning) <li>{{ $warning }}</li> @endforeach</ul>
+                        </div>
+                    @endif
+
+                    @if ($selectedVehicleData)
+                        @php
+                            $vehicleId = $selectedVehicleData->id;
+                            $keySuffix = $vehicleId . '-' . $configVersion;
+                        @endphp
+                        <div class="flex-fill position-relative" style="min-height: 420px">
+                            <div class="position-absolute top-0 start-0 end-0 bottom-0 overflow-auto pe-1">
+                                @switch ($activeTab)
+                                    @case ('overview')
+                                        @livewire('modules.assets.components.vehicle-overview', ['vehicleId' => $vehicleId], key('vehicle-overview-' . $keySuffix))
+                                        @break
+                                    @case ('mileage')
+                                        @livewire('modules.assets.components.vehicle-mileage-log', ['vehicleId' => $vehicleId], key('vehicle-info-mileage-' . $keySuffix))
+                                        @break
+                                    @default
+                                        @if ($activeTab === 'costs')
+                                            @livewire('modules.assets.components.vehicle-costs-summary', ['vehicleId' => $vehicleId], key('vehicle-costs-' . $keySuffix))
+                                        @endif
+                                        @if (!empty($fields[$activeTab]))
+                                            @livewire('modules.assets.components.vehicle-fields-form', ['vehicleId' => $vehicleId, 'tab' => $activeTab], key('vehicle-fields-' . $activeTab . '-' . $keySuffix))
+                                        @endif
+                                        @foreach ($records[$activeTab] ?? [] as $type => $record)
+                                            @livewire('modules.assets.components.vehicle-records', ['vehicleId' => $vehicleId, 'type' => $type], key('vehicle-records-' . $type . '-' . $keySuffix))
+                                        @endforeach
+                                @endswitch
+                            </div>
+                        </div>
                     @else
                         <div class="d-flex justify-content-center"><div class="py-3"><i>{{ translator('No vehicle selected!') }}</i></div></div>
                     @endif

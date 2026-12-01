@@ -11,11 +11,9 @@ use App\Models\Assets\Vehicles\CompanyVehicleStatus;
 use App\Services\Application\Acl\AclService;
 use App\Livewire\Modules\Assets\Components\ChangeVehicleStatus;
 use App\Livewire\Modules\Assets\Components\CreateVehicleModal;
+use App\Services\Config\VehicleFieldsConfigService;
+use App\Livewire\Modules\Assets\Components\VehicleFieldsConfigurator;
 
-/**
- * Assets -> Vehicle info: the list of the vehicles on the left, the selected one on the right
- * (tabs: basic info, mileage log). Built like Employees -> Worker info.
- */
 class VehicleInfo extends LivewireController
 {
     /**Event of the "new vehicle" modal (CreateVehicleModal) after a vehicle is created */
@@ -46,14 +44,19 @@ class VehicleInfo extends LivewireController
     /**The vehicles of the list */
     public $vehicles = [];
 
+    /**Super admin: sees the configurator and the problems of the customization file. Only for the view. */
+    #[Locked]
+    public bool $isSuperAdmin = FALSE;
+
+    /**Raised when the configurator saved: the tab components are mounted again with the new fields */
+    public int $configVersion = 0;
+
     public function mount()
     {
         $this->canCreate = AclService::current()->can(CreateVehicleModal::PERMISSION);
         $this->canChangeStatus = AclService::current()->can(ChangeVehicleStatus::PERMISSION);
-        $this->setTabs([
-            'basic-info' => translator('Basic info'),
-            'mileage'    => translator('Mileage log'),
-        ]);
+        $this->isSuperAdmin = AclService::current()->isSuperAdmin();
+        $this->loadTabs();
         /**?tab=mileage: open that tab */
         $tab = request()->query('tab');
         if ($this->selectedVehicle && is_string($tab)) $this->selectTab($tab);
@@ -66,6 +69,24 @@ class VehicleInfo extends LivewireController
         $this->getVehicles();
     }
 
+    private function loadTabs(): void
+    {
+        $this->setTabs(array_map(fn($label) => translator($label), app(VehicleFieldsConfigService::class)->resolve()['tabs']));
+    }
+
+    /**
+     * The configurator saved the company's file: tabs / fields / lists may have changed.
+     * The open tab stays when it still exists.
+     */
+    #[On(VehicleFieldsConfigurator::SAVED_EVENT)]
+    public function fieldsCustomized(): void
+    {
+        $activeTab = $this->activeTab;
+        $this->loadTabs();
+        $this->selectTab($activeTab);
+        $this->configVersion++;
+    }
+
     /**
      * Get the vehicles of the list, by plates.
      * The search looks in the plates, brand and model of all the vehicles.
@@ -75,14 +96,14 @@ class VehicleInfo extends LivewireController
         $search = is_string($this->vehicleSearch) ? trim($this->vehicleSearch) : '';
 
         $this->vehicles = CompanyVehicle::query()
-            ->when(!$this->showDecommissioned, fn ($query) => $query->active())
-            ->when($search !== '', fn ($query) => $query->where(fn ($query) => $query
+            ->when(!$this->showDecommissioned, fn($query) => $query->active())
+            ->when($search !== '', fn($query) => $query->where(fn($query) => $query
                 ->where('car_plates', 'LIKE', '%' . $search . '%')
                 ->orWhere('brand', 'LIKE', '%' . $search . '%')
                 ->orWhere('model', 'LIKE', '%' . $search . '%')))
             ->orderBy('car_plates')
             ->get(['id', 'car_plates', 'brand', 'model', 'active'])
-            ->map(fn (CompanyVehicle $vehicle) => [
+            ->map(fn(CompanyVehicle $vehicle) => [
                 'id'        => $vehicle->id,
                 'plates'    => $vehicle->car_plates,
                 'name'      => trim($vehicle->brand . ' ' . $vehicle->model),
@@ -140,7 +161,11 @@ class VehicleInfo extends LivewireController
 
     public function render()
     {
+        $resolved = app(VehicleFieldsConfigService::class)->resolve();
         return view('livewire.modules.assets.vehicle-info', [
+            'fields'   => $resolved['fields'],
+            'records'  => $resolved['records'],
+            'warnings' => $this->isSuperAdmin ? $resolved['warnings'] : [],
             'selectedVehicleData' => $this->selectedVehicle
                 ? CompanyVehicle::find((int) $this->selectedVehicle, ['id', 'car_plates', 'brand', 'model', 'active'])
                 : NULL,

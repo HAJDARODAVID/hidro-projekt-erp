@@ -109,6 +109,20 @@ return [
         'header-style' => null,
         'max-width' => '450px',
     ],
+    'vehicle-record' => [
+        // ACL assets.vehicles.edit (the component checks it itself). Params: vehicleId, type, recordId (edit)
+        'component-path' => 'modules.assets.components.vehicle-record-modal',
+        'header-name' => 'Vehicle entry',
+        'header-style' => null,
+        'max-width' => '700px',
+    ],
+    'vehicle-fields-configurator' => [
+        // Super admin only (the component checks it itself)
+        'component-path' => 'modules.assets.components.vehicle-fields-configurator',
+        'header-name' => 'Vehicle fields - customization',
+        'header-style' => null,
+        'max-width' => '1300px',
+    ],
     'workplace-fields-configurator' => [
         // Super admin only (the component checks it itself)
         'component-path' => 'modules.employees.components.workplace-fields-configurator',

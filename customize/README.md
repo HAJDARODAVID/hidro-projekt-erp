@@ -9,6 +9,7 @@ customize/
   _example/                 examples of every option (not a company)
   hidro-projekt/            one folder per company (folder name = company)
     workplace_fields.json   Employees → Workplaces (contracts)
+    vehicle_fields.json     Assets → Vehicle info (tabs, fields, lists)
     company.json            company profile: the company code (HP)
     asset_inventory_numbers.json   Assets → automatic inventory numbers
 ```
@@ -46,6 +47,26 @@ Unknown fields, tabs or types are ignored and listed as warnings on the screen
 (*Field configuration → Show JSON*).
 
 Full example: [`_example/workplace_fields.json`](_example/workplace_fields.json).
+
+## vehicle_fields.json
+
+Assets → Vehicle info: the tabs, the fields and the lists of a vehicle. The catalogs are
+`App\Services\Config\VehicleFieldsConfigService::CATALOG` (fields) and `::RECORDS` (lists). A super admin can also
+edit this file with the configurator (gear button in Vehicle info), which has a preview. Every part is optional.
+
+| Key | What it does |
+|---|---|
+| `only` | Show **only** these fields. The core fields `plates`, `brand`, `model`, `validTo` are always shown. |
+| `tabs` | `"tab": false` hides a tab, `"tab": { "label": "…" }` renames it. Tabs: `overview`, `basic`, `assignment`, `deadlines`, `service`, `mileage`, `costs`, `damage`. `overview` and `basic` can't be hidden. A tab without fields and lists disappears. |
+| `fields` | `"field": false` hides a field. `"field": { … }` changes `label`, `help`, `options` (only fields with a list; driver / site list the workers / sites), `required`, `tab` (move it; not to `overview` / `mileage`). |
+| `order` | `"tab": ["field", …]` order inside a tab. Fields not listed follow in the default order. |
+| `custom` | The company's own fields: `{ "tab", "group", "label", "type", "options", "help", "required" }`. Types: `text`, `textarea`, `number`, `date`, `select`, `switch`, `checks`. `group` = the heading it is shown under (default *Own fields*). Stored in `company_cars.custom_fields` (JSON). |
+| `records` | The lists: `"list": false` hides it, `"list": { "label": "…", "fields": { "field": false \| { "label", "help", "options" } } }` renames it / changes its fields. Lists: `assignment`, `equipment`, `deadline`, `document`, `service`, `defect`, `tyre`, `fuel`, `damage`, `fine`. The required fields of a list can't be hidden. |
+
+Hidden fields, options and lists keep their saved values; they show again when switched back on. Unknown fields,
+tabs, lists or types are ignored and listed as warnings to the super admin (Vehicle info and the configurator).
+
+Full example: [`_example/vehicle_fields.json`](_example/vehicle_fields.json).
 
 ## company.json
 

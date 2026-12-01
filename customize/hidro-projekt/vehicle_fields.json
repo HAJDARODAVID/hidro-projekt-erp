@@ -1,0 +1,6 @@
+{
+    "$comment": "Hidro-projekt. Format: customize/README.md, example: customize/_example/vehicle_fields.json",
+    "tabs": {
+        "damage": false
+    }
+}

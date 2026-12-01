@@ -1,0 +1,35 @@
+{
+    "$comment": "Example. Copy to customize/{company}/vehicle_fields.json, or use the configurator (Assets - Vehicle info, gear button, super admin). Everything is optional: a field / tab / list that is not named here is shown as in the catalog (VehicleFieldsConfigService). Format: customize/README.md",
+    "tabs": {
+        "damage": false,
+        "costs": { "label": "Troškovi" }
+    },
+    "fields": {
+        "gpsTracker": false,
+        "registeredUser": false,
+        "co2": false,
+        "category": { "options": ["Osobno vozilo", "Kombi", "Kamion", "Radni stroj"] },
+        "costCentre": { "label": "Mjesto troška", "required": true },
+        "notes": { "help": "Anything the next driver should know" }
+    },
+    "custom": {
+        "parkingCard": { "tab": "assignment", "group": "Keys, cards and devices", "label": "Parking card", "type": "text" },
+        "adrEquipment": { "tab": "basic", "group": "Technical data", "label": "ADR equipment", "type": "switch" }
+    },
+    "order": {
+        "basic": ["plates", "brand", "model", "vin"]
+    },
+    "records": {
+        "fine": false,
+        "deadline": {
+            "label": "Rokovi",
+            "fields": {
+                "kind": { "options": ["AO osiguranje", "Kasko", "PP aparat", "Prva pomoć", "Vinjeta"] },
+                "note": false
+            }
+        },
+        "equipment": {
+            "fields": { "item": { "options": ["Trokut", "Prsluci", "Prva pomoć", "PP aparat", "Lanci"] } }
+        }
+    }
+}

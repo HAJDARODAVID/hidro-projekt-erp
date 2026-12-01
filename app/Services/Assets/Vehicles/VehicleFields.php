@@ -110,7 +110,7 @@ class VehicleFields
     }
 
     /**"12.500,50" / "12500.50" / "12 500" => 12500.5; anything else is returned as it is (and fails the validation) */
-    private static function toDecimal($value)
+    public static function toDecimal($value)
     {
         if (!is_string($value)) return $value;
         $clean = str_replace(' ', '', $value);
@@ -119,10 +119,23 @@ class VehicleFields
     }
 
     /**"125.000" / "125 000" / "125,000" => 125000; anything else is returned as it is (and fails the validation) */
-    private static function toInteger($value)
+    public static function toInteger($value)
     {
         if (!is_string($value)) return $value;
         $clean = str_replace([' ', '.', ','], '', $value);
         return ctype_digit($clean) ? (int) $clean : $value;
+    }
+
+    /**
+     * A number typed the Croatian way, for the Vehicle info fields and lists:
+     * whole numbers "125.000" / "125 000" => 125000 ("1,5" stays a decimal and fails "whole number"),
+     * decimals as toDecimal(). Anything else is returned as it is (and fails the validation).
+     */
+    public static function toNumber($value, bool $integer)
+    {
+        if (!is_string($value)) return $value;
+        if (!$integer) return self::toDecimal($value);
+        $clean = str_replace(',', '.', str_replace([' ', '.'], '', $value));
+        return is_numeric($clean) ? $clean + 0 : $value;
     }
 }

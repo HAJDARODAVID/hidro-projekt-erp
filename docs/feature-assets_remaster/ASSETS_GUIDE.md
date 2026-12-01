@@ -161,24 +161,78 @@ plates, registration and value, and the plates open the vehicle in *Info vozila*
 ### Vehicle info tab
 
 Built like *Employees → Info radnika*: a vehicle list on the left (search, *Show decommissioned* switch) and the
-selected vehicle on the right.
+selected vehicle on the right. The card header has the title, then the tabs; on the right the gear (super admin,
+the configurator) and the **Decommission / Back in use** button (global modal `change-vehicle-status`,
+`ChangeVehicleStatus`, params `vehicleId`).
 
-- **Basic info**: plates, brand, model, registration, date of production, purchase price, last service (km) and
-  service interval (km). Each field is saved on its own when it loses focus, as in the worker basic info.
-  Plates are stored in uppercase, prices may be written as `12.500,50` and km as `30.000`. Plates already used by
-  another vehicle in use are refused: `VŽ-123-AB`, `VŽ 123 AB` and `vž123ab` count as the same plates.
-- **Overview**: inventory number, status, registration (with days left; a badge when due within 30 days or expired),
-  current mileage and next service. The current mileage is the **newest** mileage entry, not the highest: old entries
-  have typos such as 2,650,850 km. This is the same rule as the BDE. The next service is
-  `last_service_at + service_every`, with a badge when it is within 1,000 km or overdue.
-- **Decommission / Back in use** button: in the card header, right of the *Basic info* / *Mileage log* tabs, so it
-  is there on both tabs. It opens the confirmation in the global modal `change-vehicle-status`
-  (`ChangeVehicleStatus`, params `vehicleId`).
-- **Picture**: upload (jpg, png or webp, up to 5 MB) into `public/images/assets/cars`, the folder the old screen
-  uses. The web server needs write access to that folder (see `ToDo`).
-- **Mileage log**: the start and end km from the work day reports, with the date and construction site, newest first, 50
-  at a time. It also shows the km driven this year. Suspicious entries (end lower than start, a value missing, or more than 1,500 km in a day)
-  are shown in red and left out of the total.
+Everything on the right comes from `VehicleFieldsConfigService` and can be customized per company (see
+*Customizing the fields* below):
+
+| Tab | What it shows |
+|---|---|
+| **Overview** (`overview`) | picture, status and key facts, figures (current mileage, km this year, next service, average consumption, costs this year, book value), *Needs attention*, *Upcoming deadlines* |
+| **Basic info** (`basic`) | identification (plates, VIN, brand, model, category, registration, ...), technical data, notes |
+| **Assignment & equipment** (`assignment`) | driver, responsible person, construction site, cost centre, keys and cards; lists *Drivers so far*, *Equipment in the vehicle* |
+| **Deadlines & documents** (`deadlines`) | lists *Deadlines* (insurance, fire extinguisher, first aid kit, ...) and *Documents* (uploaded files) |
+| **Service & tyres** (`service`) | service plan; lists *Service history*, *Reported defects*, *Tyres* |
+| **Mileage log** (`mileage`) | the start and end km from the work day reports (unchanged) |
+| **Fuel & costs** (`costs`) | costs of a year by category, cost per km, consumption; purchase, financing, depreciation; list *Fuel log* |
+| **Damage & fines** (`damage`) | lists *Damage and accidents*, *Traffic fines* |
+
+**Fields** (`VehicleFieldsForm`) save themselves when they change, as in the worker basic info. Numbers may be typed
+the Croatian way (`12.500,50`, `30.000`); in a whole-number field a comma is a decimal point, so `1,5` is refused.
+The fields of the *new vehicle* modal (plates, brand, model, registration, date of production, purchase price, last
+service, service interval) keep their rules (`VehicleFields`): plates already used by another vehicle in use are
+refused (`VŽ-123-AB`, `VŽ 123 AB` and `vž123ab` count as the same plates). Driver, construction site, home base,
+notes, purchase date and useful life are saved on the `company_assets` row of the vehicle (the register uses them),
+everything else on `company_cars`. Driver and responsible person list the employed workers, the construction site
+the contracted and active sites (a saved worker or site always stays in the list).
+
+**Lists** (`VehicleRecords`, one per list, newest first, 50 at a time) are stored in `company_vehicle_records`
+(`CompanyVehicleRecord`): one row per entry, `type` = the list. The values that are sorted or added up have a column
+(`date`, `due_at`, `km`, `amount`, `state`), the rest is in `data` (JSON). *New* and the pencil open the global modal
+`vehicle-record` (`VehicleRecordModal`, params `vehicleId`, `type`, `recordId`). Rules worth knowing:
+
+- **Deadlines**: the newest entry of each kind is the current one; the older ones are shown as *Replaced*.
+  Renewing = a new entry. The registration itself stays the *Registration valid until* field.
+- **States**: a date decides (expired / due within 30 days / valid, the same rule as the registration), or the
+  state option (`GetVehicleRecordsService::STATE_LOOKS`: *Open*, *In progress*, *Replace soon*, *Missing*, ...).
+  Options a company adds itself are shown grey.
+- **Service** with *Resets the service interval* becomes the last service of the vehicle (km and date), unless the
+  vehicle has a newer one. The next service is `last_service_at + service_every` **or**
+  `last_service_date + service_every_months`, whichever comes first.
+- **Fuel**: L/100 km of a fill = its litres over the km since the fill before; the average of a year = the litres
+  after the first fill over the km between the first and the last fill.
+- **Costs** (`GetVehicleRecordsService::costs()`): the `amount` of the entries of a year, by category: fuel, each
+  service type, each deadline kind, damage (what the company pays, e.g. the kasko deductible) and fines the company
+  pays. A fine paid by the driver has no amount. Cost per km uses the km of the mileage log (this year only).
+- **Documents**: one file per entry (PDF, pictures, Word / Excel, up to 10 MB), saved on the local disk in
+  `storage/app/vehicle-documents/{vehicle}/` under a random name, downloaded through the list (everyone who sees the
+  vehicle), deleted with the entry. Include that folder in the backups.
+
+**Picture** (Overview): jpg, png or webp, up to 5 MB, into `public/images/assets/cars`, the folder the old screen
+uses. The web server needs write access to that folder (see `ToDo`).
+
+The current mileage is the **newest** mileage entry, not the highest: old entries have typos such as 2,650,850 km
+(the same rule as the BDE). Suspicious mileage entries (end lower than start, a value missing, more than 1,500 km in
+a day) are shown in red and left out of the total.
+
+### Customizing the fields
+
+`customize/{company}/vehicle_fields.json`, written by hand or by the **configurator** (gear in the card header, super
+admin only, global modal `vehicle-fields-configurator`, `VehicleFieldsConfigurator`). It can:
+
+- hide or rename tabs;
+- hide, rename, move or make required the catalog fields, and change the options of a list field (category, fuel,
+  deadline kinds, equipment items, service types, ...);
+- add own fields of the company (saved in `company_cars.custom_fields`);
+- hide or rename the lists and their fields.
+
+The *Preview* tab shows the page as the draft would. The format is the one of `workplace_fields.json` plus
+`records`; see `customize/README.md` and `customize/_example/vehicle_fields.json`.
+
+Can't be hidden: the *Overview* and *Basic info* tabs, the core fields (plates, brand, model, registration) and the
+required fields of a list. Values already saved stay in the database when a field, an option or a list is hidden.
 
 **New vehicle**: the green button above the vehicle list opens the global modal `create-vehicle` (`CreateVehicleModal`).
 Plates, brand, model and registration are required, as in the old form.
@@ -193,7 +247,7 @@ mileage log is kept. *Back in use* is refused when another vehicle in use has th
 | Key | Name | Guards |
 |---|---|---|
 | `assets.vehicles.create` | Create new vehicle | the *New vehicle* button and `CreateVehicleModal::create()` |
-| `assets.vehicles.edit` | Edit vehicle info | the basic info fields and the picture |
+| `assets.vehicles.edit` | Edit vehicle info | every field, the entries of the lists (new / edit / delete) and the picture |
 | `assets.vehicles.status` | Decommission / reactivate vehicle | the status button in the header (disabled without it) and `ChangeVehicleStatus::changeStatus()` |
 
 Every permission is checked again in the Livewire action, not only on the button. Super admins have all of them.
@@ -213,7 +267,7 @@ The v2 fleet routes stay in the `userRights` group and are now served by the sam
 | `hp_companyCars` GET `/assets/fleet` | `getVehicleInfo` (the vehicle list) |
 | `hp_showCompanyCar` GET `/assets/fleet/{plates}` | `getVehicleInfo` |
 | `hp_addCompanyCars` POST `/assets/fleet` | `create-vehicle` modal |
-| `hp_uploadCarAvatarImage` POST `/assets/fleet/carAvatar` | picture upload in Basic info |
+| `hp_uploadCarAvatarImage` POST `/assets/fleet/carAvatar` | picture upload in the Overview |
 | `hp_deactivateCar` PUT `/assets/fleet/deactivate/{id}` | Decommission button |
 
 The menu **Imovina → Vozni park** still links to `hp_companyCars`. To switch to the new module:
@@ -237,6 +291,8 @@ Nothing runs by hand. The deploy runs the migrations first (`artisan:migrate`), 
 |---|---|
 | `2026_11_30_000001_create_company_assets_table.php` | the `company_assets` table |
 | `2026_11_30_000002_add_asset_id_to_company_cars_table.php` | `company_cars.asset_id` (unique, foreign key, set to NULL when the asset is deleted) |
+| `2026_12_01_000001_extend_company_cars_table.php` | the Vehicle info fields on `company_cars` (all nullable) + `custom_fields` |
+| `2026_12_01_000002_create_company_vehicle_records_table.php` | `company_vehicle_records`: the entries of the vehicle lists |
 
 ### Installers (`installers/auto-installations/`)
 
@@ -248,6 +304,7 @@ Nothing runs by hand. The deploy runs the migrations first (`artisan:migrate`), 
 | `2026_11_30_120003_link_vehicles_to_assets.php` | basic | an asset row for every existing vehicle, linked by `asset_id` (safe to run again) |
 | `2026_11_30_120004_company_assets_example_data.php` | basic | the 16 example assets, `is_example = 1` (once per environment) |
 | `2026_11_30_120005_assign_inventory_numbers.php` | basic | the automatic inventory number for every asset without one (the vehicles linked before) |
+| `2026_12_01_120006_vehicle_info_hr_translations.php` | translations | Croatian texts of Vehicle info (fields, lists, overview, configurator). It only fills empty translations. |
 
 The module and ACL files are separate files rather than changes to `app_modules_sync.json` / `app_sync_acl.json`,
 because those files are generated from a local database by `app-modules:export` / `acl:export`. The next export
@@ -272,7 +329,7 @@ app/Services/Assets/Vehicles/
     UpdateVehicleInfoService.php         one field at a time
     UpdateVehicleAvatarService.php
     ChangeVehicleStatusService.php
-    GetVehicleInfoService.php            form values + overview
+    GetVehicleInfoService.php            overview values (registration, mileage, service)
     GetVehicleCurrentMileageService.php  newest entry per vehicle, one query for all
     GetVehicleMileageLogService.php
 app/Services/Application/CompanyProfileService.php    the company code (customize/{company}/company.json until there is a companies table)
@@ -290,8 +347,21 @@ customize/hidro-projekt/company.json    company code HP
 customize/hidro-projekt/asset_inventory_numbers.json   inventory number rules
 
 app/Livewire/Modules/Assets/             Index, VehicleInfo
-app/Livewire/Modules/Assets/Components/  ChangeVehicleStatus, CreateVehicleModal, VehicleBasicInfo, VehicleMileageLog
-resources/views/livewire/modules/assets/ the views of the above
-config/global-modal.php                  + create-vehicle, change-vehicle-status
+app/Livewire/Modules/Assets/Components/  ChangeVehicleStatus, CreateVehicleModal, VehicleMileageLog,
+                                         VehicleOverview, VehicleFieldsForm, VehicleRecords, VehicleRecordModal,
+                                         VehicleCostsSummary, VehicleFieldsConfigurator
+resources/views/livewire/modules/assets/ the views of the above (+ components/partials/vehicle-*)
+config/global-modal.php                  + create-vehicle, change-vehicle-status, vehicle-record, vehicle-fields-configurator
+
+app/Services/Config/VehicleFieldsConfigService.php   the field and list catalogs + the company customization (resolve())
+app/Services/Assets/Vehicles/
+    ManageVehicleFieldService.php        read / validate / save one field (catalog or own)
+    ManageVehicleRecordService.php       save / delete a list entry (+ its file, + the last service)
+    GetVehicleRecordsService.php         list rows and states, needs attention, upcoming, costs, fuel
+    VehicleFieldOptions.php              options: lists, workers, construction sites
+app/Models/Assets/Vehicles/CompanyVehicleRecord.php   one list entry
+database/migrations/2026_12_01_00000{1,2}_*.php       the Vehicle info fields + company_vehicle_records
+customize/hidro-projekt/vehicle_fields.json            the company customization (empty: everything is shown)
+customize/_example/vehicle_fields.json                 an example of every option
 routes/web.php                           + the v3 /assets group
 ```
